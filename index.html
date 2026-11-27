@@ -456,7 +456,7 @@
     <div class="rv-notice" id="rv-notice">
       <div class="rv-notice-title">تعليمات هامة لمندوبي شركات الأدوية</div>
       <div class="rv-warn" role="alert"><span class="rv-warn-ic" aria-hidden="true">⚠️</span><span>تنبيه: الغياب عن الموعد المحجوز دون اعتذار مسبق يعرّضك للمنع من الحجز والزيارة لمدة شهرين.</span></div>
-      <div class="rv-info">📲 يُعتمد الحجز بعد إرسال رسالة تأكيد على واتساب العيادة من نفس الرقم المسجّل، خلال ٣ ساعات من الحجز، وإلا يُلغى تلقائياً.</div>
+      <div class="rv-info">📲 يُعتمد الحجز بعد إرسال رسالة تأكيد على واتساب العيادة من نفس الرقم المسجّل، خلال ٤٨ ساعة من الحجز، وإلا يُلغى تلقائياً.</div>
       <div class="rv-info">↩️ يمكنك إلغاء حجزك بسهولة ودون أي حرج حتى ٢٤ ساعة قبل الموعد، من خانة "عندك حجز وعايز تلغيه؟" أسفل الصفحة، ليتاح الموعد لزميل آخر.</div>
       <ol class="rv-notice-list">
         <li>عدم الإطالة عند عرض مميزات المنتج.</li>
@@ -1323,7 +1323,7 @@
         '<b>تم حجز الموعد مبدئياً، وتبقى خطوة واحدة لاعتماده.</b><br>' +
         CLINICS[currentClinic].label + ' — ' + ARABIC_DAY_NAMES[d.getDay()] + ' ' + d.getDate() + ' ' + ARABIC_MONTHS[d.getMonth()] + '، ' + slotLabel +
         '<div style="margin-top:14px; text-align:center; background:#fff; border:1.5px solid var(--teal-deep); border-radius:10px; padding:12px;">' +
-          '<div style="font-weight:700; margin-bottom:8px;">اضغط الزر وأرسل الرسالة من نفس الرقم المسجّل خلال ٣ ساعات، وإلا يُلغى الحجز تلقائياً.</div>' +
+          '<div style="font-weight:700; margin-bottom:8px;">اضغط الزر وأرسل الرسالة من نفس الرقم المسجّل خلال ٤٨ ساعة، وإلا يُلغى الحجز تلقائياً.</div>' +
           '<a id="rv-wa-confirm" target="_blank" rel="noopener" href="' + waConfirmUrl + '" style="display:inline-block; font-family:inherit; font-size:15px; font-weight:700; padding:10px 20px; border-radius:8px; background:#1F7A5C; color:#fff; text-decoration:none;">✅ أكّد حجزك على واتساب</a>' +
           '<div style="font-size:12px; color:var(--ink-soft); margin-top:6px;">كود الحجز: ' + confirmCode + '</div>' +
         '</div>' +
@@ -1352,13 +1352,13 @@
   });
 
   // ---- تأكيد الحجز عبر واتساب ----
-  var PENDING_HOURS = 3;
+  var PENDING_HOURS = 48;
   function isPending(r){ return r && r.confirmed === false && r.bookedAt && !r.hidden; }
   function pendingExpired(r){ return isPending(r) && (Date.now() - new Date(r.bookedAt).getTime()) > PENDING_HOURS * 3600 * 1000; }
   function pendingBadge(r){
     if (!isPending(r)) return '';
     var left = Math.max(0, Math.round((PENDING_HOURS * 3600 * 1000 - (Date.now() - new Date(r.bookedAt).getTime())) / 60000));
-    return '<br><span style="color:#B25E00;font-weight:700;font-size:12px;">⏳ بانتظار التأكيد · كود ' + escapeHtml(String(r.code || '—')) + ' · متبقي ' + left + ' دقيقة</span>';
+    return '<br><span style="color:#B25E00;font-weight:700;font-size:12px;">⏳ بانتظار التأكيد · كود ' + escapeHtml(String(r.code || '—')) + ' · متبقي ' + (left >= 60 ? Math.floor(left / 60) + ' ساعة' : left + ' دقيقة') + '</span>';
   }
   function confirmBtnFor(r){
     if (!isPending(r)) return '';
