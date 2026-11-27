@@ -456,7 +456,7 @@
     <div class="rv-notice" id="rv-notice">
       <div class="rv-notice-title">تعليمات هامة لمندوبي شركات الأدوية</div>
       <div class="rv-warn" role="alert"><span class="rv-warn-ic" aria-hidden="true">⚠️</span><span>تنبيه: الغياب عن الموعد المحجوز دون اعتذار مسبق يعرّضك للمنع من الحجز والزيارة لمدة شهرين.</span></div>
-      <div class="rv-info">📲 يُعتمد الحجز بعد إرسال رسالة تأكيد على واتساب العيادة من نفس الرقم المسجّل، خلال ٤٨ ساعة من الحجز، وإلا يُلغى تلقائياً.</div>
+      <div class="rv-info">📲 بعد الحجز، أرسل رسالة تأكيد على واتساب العيادة من نفس الرقم المسجّل. الحجز الذي لا تصل رسالته من رقمه قد يُلغى.</div>
       <div class="rv-info">↩️ يمكنك إلغاء حجزك بسهولة ودون أي حرج حتى ٢٤ ساعة قبل الموعد، من خانة "عندك حجز وعايز تلغيه؟" أسفل الصفحة، ليتاح الموعد لزميل آخر.</div>
       <ol class="rv-notice-list">
         <li>عدم الإطالة عند عرض مميزات المنتج.</li>
@@ -1257,7 +1257,6 @@
       return;
     }
     var bookingPath = 'bookings/' + currentClinic + '/' + selectedDateIso + '/' + selectedSlotKey;
-    var confirmCode = String(Math.floor(1000 + Math.random() * 9000));
     try{
       var phoneNormCheck = normalizePhone(phone);
       var nameKeyCheck = slugify(name + '|' + company);
@@ -1302,11 +1301,11 @@
         renderSlots();
         return;
       }
-      await dbSet(bookingPath, {name:name, company:company, product:product, phone:phone, bookedAt: new Date().toISOString(), confirmed:false, code:confirmCode});
+      await dbSet(bookingPath, {name:name, company:company, product:product, phone:phone, bookedAt: new Date().toISOString(), confirmed:true});
       try { await dbSet(takenPath(currentClinic, selectedDateIso, selectedSlotKey), true); } catch(e){ /* index is best-effort */ }
       await repMonthMark(currentClinic, selectedDateIso, name, company, phone);
       if (!bookingsCache[currentClinic][selectedDateIso]) bookingsCache[currentClinic][selectedDateIso] = {};
-      bookingsCache[currentClinic][selectedDateIso][selectedSlotKey] = {name:name, company:company, product:product, phone:phone, confirmed:false, code:confirmCode, bookedAt:new Date().toISOString()};
+      bookingsCache[currentClinic][selectedDateIso][selectedSlotKey] = {name:name, company:company, product:product, phone:phone, confirmed:true};
       renderDays();
       renderSlots();
       renderBookingsList();
@@ -1318,14 +1317,13 @@
       var waConfirmUrl = 'https://wa.me/' + clinicWhatsApp + '?text=' + encodeURIComponent(
         'تأكيد حجز زيارة مندوب\n' + 'الاسم: ' + name + '\n' + 'الشركة: ' + company + '\n' + 'المنتج: ' + product + '\n' +
         'العيادة: ' + bookedClinicLabel + '\n' + 'الموعد: ' + ARABIC_DAY_NAMES[d.getDay()] + ' ' + d.getDate() + ' ' + ARABIC_MONTHS[d.getMonth()] + '، ' + slotLabel + '\n' +
-        'كود الحجز: ' + confirmCode);
+        'أؤكد حضوري في الموعد المذكور.');
       msg.innerHTML =
-        '<b>تم حجز الموعد مبدئياً، وتبقى خطوة واحدة لاعتماده.</b><br>' +
+        '<b>تم تأكيد حجزك بنجاح.</b><br>' +
         CLINICS[currentClinic].label + ' — ' + ARABIC_DAY_NAMES[d.getDay()] + ' ' + d.getDate() + ' ' + ARABIC_MONTHS[d.getMonth()] + '، ' + slotLabel +
         '<div style="margin-top:14px; text-align:center; background:#fff; border:1.5px solid var(--teal-deep); border-radius:10px; padding:12px;">' +
-          '<div style="font-weight:700; margin-bottom:8px;">اضغط الزر وأرسل الرسالة من نفس الرقم المسجّل خلال ٤٨ ساعة، وإلا يُلغى الحجز تلقائياً.</div>' +
+          '<div style="font-weight:700; margin-bottom:8px;">أرسل رسالة التأكيد إلى واتساب العيادة من نفس الرقم المسجّل. الحجز الذي لا تصل رسالته من رقمه قد يُلغى.</div>' +
           '<a id="rv-wa-confirm" target="_blank" rel="noopener" href="' + waConfirmUrl + '" style="display:inline-block; font-family:inherit; font-size:15px; font-weight:700; padding:10px 20px; border-radius:8px; background:#1F7A5C; color:#fff; text-decoration:none;">✅ أكّد حجزك على واتساب</a>' +
-          '<div style="font-size:12px; color:var(--ink-soft); margin-top:6px;">كود الحجز: ' + confirmCode + '</div>' +
         '</div>' +
         '<div style="margin-top:14px; text-align:center;"><button type="button" id="rv-add-cal" style="font-family:inherit; font-size:14px; font-weight:700; padding:10px 18px; border-radius:8px; border:1.5px solid var(--teal-deep); background:#fff; color:var(--teal-deep); cursor:pointer;">🔔 تذكيري بالموعد (قبل ٣ ساعات)</button>' +
         '<div style="font-size:12px; color:var(--ink-soft); margin-top:6px;">يُضاف الموعد إلى تقويم هاتفك مع تنبيه قبل ٣ ساعات وآخر قبل ساعة.</div></div>' +
