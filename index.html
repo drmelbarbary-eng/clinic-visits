@@ -456,7 +456,7 @@
     <div class="rv-notice" id="rv-notice">
       <div class="rv-notice-title">تعليمات هامة لمندوبي شركات الأدوية</div>
       <div class="rv-warn" role="alert"><span class="rv-warn-ic" aria-hidden="true">⚠️</span><span>تنبيه: الغياب عن الموعد المحجوز دون اعتذار مسبق يعرّضك للمنع من الحجز والزيارة لمدة شهرين.</span></div>
-      <div class="rv-info">✅ الحجز لا يحتاج إلى تأكيد من العيادة، ويكون مفعّلاً بمجرد استكمال خطواته.</div>
+      <div class="rv-info">📲 يُعتمد الحجز بعد إرسال رسالة تأكيد على واتساب العيادة من نفس الرقم المسجّل، خلال ٣ ساعات من الحجز، وإلا يُلغى تلقائياً.</div>
       <div class="rv-info">↩️ يمكنك إلغاء حجزك بسهولة ودون أي حرج حتى ٢٤ ساعة قبل الموعد، من خانة "عندك حجز وعايز تلغيه؟" أسفل الصفحة، ليتاح الموعد لزميل آخر.</div>
       <ol class="rv-notice-list">
         <li>عدم الإطالة عند عرض مميزات المنتج.</li>
@@ -1257,6 +1257,7 @@
       return;
     }
     var bookingPath = 'bookings/' + currentClinic + '/' + selectedDateIso + '/' + selectedSlotKey;
+    var confirmCode = String(Math.floor(1000 + Math.random() * 9000));
     try{
       var phoneNormCheck = normalizePhone(phone);
       var nameKeyCheck = slugify(name + '|' + company);
@@ -1301,11 +1302,11 @@
         renderSlots();
         return;
       }
-      await dbSet(bookingPath, {name:name, company:company, product:product, phone:phone, bookedAt: new Date().toISOString(), confirmed:true});
+      await dbSet(bookingPath, {name:name, company:company, product:product, phone:phone, bookedAt: new Date().toISOString(), confirmed:false, code:confirmCode});
       try { await dbSet(takenPath(currentClinic, selectedDateIso, selectedSlotKey), true); } catch(e){ /* index is best-effort */ }
       await repMonthMark(currentClinic, selectedDateIso, name, company, phone);
       if (!bookingsCache[currentClinic][selectedDateIso]) bookingsCache[currentClinic][selectedDateIso] = {};
-      bookingsCache[currentClinic][selectedDateIso][selectedSlotKey] = {name:name, company:company, product:product, phone:phone, confirmed:true};
+      bookingsCache[currentClinic][selectedDateIso][selectedSlotKey] = {name:name, company:company, product:product, phone:phone, confirmed:false, code:confirmCode, bookedAt:new Date().toISOString()};
       renderDays();
       renderSlots();
       renderBookingsList();
@@ -1314,9 +1315,18 @@
       var slotObj = SLOT_TIMES.find(function(s){ return s.key === selectedSlotKey; });
       var slotLabel = slotObj.label;
       var bookedDateIso = selectedDateIso, bookedClinicLabel = CLINICS[currentClinic].label;
+      var waConfirmUrl = 'https://wa.me/' + clinicWhatsApp + '?text=' + encodeURIComponent(
+        'تأكيد حجز زيارة مندوب\n' + 'الاسم: ' + name + '\n' + 'الشركة: ' + company + '\n' + 'المنتج: ' + product + '\n' +
+        'العيادة: ' + bookedClinicLabel + '\n' + 'الموعد: ' + ARABIC_DAY_NAMES[d.getDay()] + ' ' + d.getDate() + ' ' + ARABIC_MONTHS[d.getMonth()] + '، ' + slotLabel + '\n' +
+        'كود الحجز: ' + confirmCode);
       msg.innerHTML =
-        '<b>تم تأكيد حجزك بنجاح.</b><br>' +
+        '<b>تم حجز الموعد مبدئياً، وتبقى خطوة واحدة لاعتماده.</b><br>' +
         CLINICS[currentClinic].label + ' — ' + ARABIC_DAY_NAMES[d.getDay()] + ' ' + d.getDate() + ' ' + ARABIC_MONTHS[d.getMonth()] + '، ' + slotLabel +
+        '<div style="margin-top:14px; text-align:center; background:#fff; border:1.5px solid var(--teal-deep); border-radius:10px; padding:12px;">' +
+          '<div style="font-weight:700; margin-bottom:8px;">اضغط الزر وأرسل الرسالة من نفس الرقم المسجّل خلال ٣ ساعات، وإلا يُلغى الحجز تلقائياً.</div>' +
+          '<a id="rv-wa-confirm" target="_blank" rel="noopener" href="' + waConfirmUrl + '" style="display:inline-block; font-family:inherit; font-size:15px; font-weight:700; padding:10px 20px; border-radius:8px; background:#1F7A5C; color:#fff; text-decoration:none;">✅ أكّد حجزك على واتساب</a>' +
+          '<div style="font-size:12px; color:var(--ink-soft); margin-top:6px;">كود الحجز: ' + confirmCode + '</div>' +
+        '</div>' +
         '<div style="margin-top:14px; text-align:center;"><button type="button" id="rv-add-cal" style="font-family:inherit; font-size:14px; font-weight:700; padding:10px 18px; border-radius:8px; border:1.5px solid var(--teal-deep); background:#fff; color:var(--teal-deep); cursor:pointer;">🔔 تذكيري بالموعد (قبل ٣ ساعات)</button>' +
         '<div style="font-size:12px; color:var(--ink-soft); margin-top:6px;">يُضاف الموعد إلى تقويم هاتفك مع تنبيه قبل ٣ ساعات وآخر قبل ساعة.</div></div>' +
         '<div style="margin-top:16px; border:1px solid var(--brass); border-radius:8px; padding:12px 14px; background:#FEFCF8; text-align:right;">' +
@@ -1340,6 +1350,20 @@
       msg.className = 'rv-msg err';
     }
   });
+
+  // ---- تأكيد الحجز عبر واتساب ----
+  var PENDING_HOURS = 3;
+  function isPending(r){ return r && r.confirmed === false && r.bookedAt && !r.hidden; }
+  function pendingExpired(r){ return isPending(r) && (Date.now() - new Date(r.bookedAt).getTime()) > PENDING_HOURS * 3600 * 1000; }
+  function pendingBadge(r){
+    if (!isPending(r)) return '';
+    var left = Math.max(0, Math.round((PENDING_HOURS * 3600 * 1000 - (Date.now() - new Date(r.bookedAt).getTime())) / 60000));
+    return '<br><span style="color:#B25E00;font-weight:700;font-size:12px;">⏳ بانتظار التأكيد · كود ' + escapeHtml(String(r.code || '—')) + ' · متبقي ' + left + ' دقيقة</span>';
+  }
+  function confirmBtnFor(r){
+    if (!isPending(r)) return '';
+    return '<button class="rv-remind-btn" type="button" style="border-color:#1F7A5C;color:#1F7A5C;" data-confirm="1" data-clinic="' + escapeHtml(r.clinic) + '" data-date-iso="' + escapeHtml(r.dateIso) + '" data-slot="' + escapeHtml(String(r.slotKey)) + '">✅ تأكيد</button>';
+  }
 
   // رقم وهمي: أقل من أربعة أرقام مختلفة (مثل 01000000002 أو 01111111111)
   function isFakePhone(v){
@@ -1450,14 +1474,14 @@
           if (entry){
             seen[s.key] = true;
             rows.push({clinic: clinic, dateIso: iso, slotKey: s.key, time: s.label,
-              name: entry.name, company: entry.company, product: entry.product, phone: entry.phone, confirmed: !!entry.confirmed});
+              name: entry.name, company: entry.company, product: entry.product, phone: entry.phone, confirmed: !!entry.confirmed, code: entry.code, bookedAt: entry.bookedAt});
           }
         });
         // bookings whose slot no longer matches the current clinic hours
         Object.keys(b).forEach(function(k){
           if (seen[k] || !b[k] || b[k].hidden) return;
           rows.push({clinic: clinic, dateIso: iso, slotKey: k, time: String(k),
-            name: b[k].name, company: b[k].company, product: b[k].product, phone: b[k].phone, confirmed: !!b[k].confirmed});
+            name: b[k].name, company: b[k].company, product: b[k].product, phone: b[k].phone, confirmed: !!b[k].confirmed, code: b[k].code, bookedAt: b[k].bookedAt});
         });
         if (rows.length){
           groups.push({
@@ -1514,8 +1538,8 @@
           'data-phone="' + escapeHtml(r.phone || '') + '" data-name="' + escapeHtml(r.name) + '" data-company="' + escapeHtml(r.company) + '">غياب (حظر)</button>';
         html += '<div class="rv-brow">' +
           '<div>' + r.time + '</div>' +
-          '<div class="rv-bname">' + escapeHtml(r.name) + '<br><span class="rv-bmeta">' + escapeHtml(r.company) + (r.product ? ' · المنتج: ' + escapeHtml(r.product) : '') + '</span></div>' +
-          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + (g.past ? banBtn : reminderCell + deleteBtn + banBtn) + '</div>' +
+          '<div class="rv-bname">' + escapeHtml(r.name) + '<br><span class="rv-bmeta">' + escapeHtml(r.company) + (r.product ? ' · المنتج: ' + escapeHtml(r.product) : '') + '</span>' + pendingBadge(r) + '</div>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + (g.past ? banBtn : confirmBtnFor(r) + reminderCell + deleteBtn + banBtn) + '</div>' +
           '</div>';
       });
       html += '</div>';
@@ -1530,6 +1554,27 @@
       bar.style.cssText = 'margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;';
       bar.innerHTML = '<button type="button" class="rv-remind-btn" id="rv-purge-btn" style="border-color:var(--taken);color:var(--taken);">🧹 حذف الحجوزات الوهمية</button>';
       list.insertBefore(bar, list.firstChild);
+      list.querySelectorAll('[data-confirm]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var c = btn.getAttribute('data-clinic'), d = btn.getAttribute('data-date-iso'), sk = btn.getAttribute('data-slot');
+          dbSet('bookings/' + c + '/' + d + '/' + sk + '/confirmed', true).then(function(){
+            if (bookingsCache[c] && bookingsCache[c][d] && bookingsCache[c][d][sk]) bookingsCache[c][d][sk].confirmed = true;
+            renderBookingsList();
+          }).catch(function(){ showAlert('تعذر تأكيد الحجز، حاول مرة أخرى.'); });
+        });
+      });
+      var expired = all.filter(pendingExpired);
+      if (expired.length && !window.__purgingPending){
+        window.__purgingPending = true;
+        Promise.all(expired.map(function(r){
+          return dbDelete('bookings/' + r.clinic + '/' + r.dateIso + '/' + r.slotKey).then(function(){
+            return dbDelete(takenPath(r.clinic, r.dateIso, r.slotKey)).catch(function(){});
+          }).then(function(){
+            if (bookingsCache[r.clinic] && bookingsCache[r.clinic][r.dateIso]) delete bookingsCache[r.clinic][r.dateIso][r.slotKey];
+            try { repMonthRelease(r.clinic, r.dateIso, r.name, r.company || '', r.phone); } catch(e){}
+          });
+        })).catch(function(){}).then(function(){ window.__purgingPending = false; renderDays(); renderBookingsList(); });
+      }
       document.getElementById('rv-purge-btn').addEventListener('click', function(){
         var kw = window.prompt('اكتب كلمة في اسم المنتج لحذف كل الحجوزات التي تحتويها (مثال: نيروفيت). ويُحذف معها أي حجز برقم وهمي أو بمنتج بلا حروف.', 'نيروفيت');
         if (kw === null) return;
