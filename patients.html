@@ -147,6 +147,8 @@
     var n = normalizePhone(v);
     if (!/^(20)?1[0125]\d{8}$/.test(n)) return false;
     n = n.replace(/^20(?=1[0125]\d{8}$)/, '');
+    var set = {}; ('0' + n).split('').forEach(function(c){ set[c] = 1; });
+    if (Object.keys(set).length < 4) return false;          // أقل من أربعة أرقام مختلفة
     if (/(\d)\1{5,}/.test(n)) return false;                 // أرقام وهمية مثل 1000000002 أو 1111111111
     return true;
   }

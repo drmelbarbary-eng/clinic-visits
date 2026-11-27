@@ -1251,8 +1251,8 @@
       msg.className = 'rv-msg err';
       return;
     }
-    if (!/^1[0125]\d{8}$/.test(normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, ''))){
-      msg.textContent = 'من فضلك أدخل رقم موبايل صحيح (مثال: 01012345678).';
+    if (!/^1[0125]\d{8}$/.test(normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, '')) || isFakePhone(phone)){
+      msg.textContent = 'من فضلك أدخل رقم واتساب صحيح (مثال: 01012345678).';
       msg.className = 'rv-msg err';
       return;
     }
@@ -1341,6 +1341,12 @@
     }
   });
 
+  // رقم وهمي: أقل من أربعة أرقام مختلفة (مثل 01000000002 أو 01111111111)
+  function isFakePhone(v){
+    var n = normalizePhone(v).replace(/^20(?=1[0125]\d{8}$)/, '');
+    var set = {}; ('0' + n).split('').forEach(function(c){ set[c] = 1; });
+    return Object.keys(set).length < 4;
+  }
   function normalizePhone(v){
     return (v || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
   }
@@ -1515,6 +1521,42 @@
       html += '</div>';
     });
     list.innerHTML = html;
+
+    // حذف الحجوزات المشبوهة دفعة واحدة (منتج بكلمة معينة، أو رقم وهمي، أو منتج بلا حروف)
+    (function(){
+      var all = [];
+      groups.forEach(function(g){ g.rows.forEach(function(r){ all.push(r); }); });
+      var bar = document.createElement('div');
+      bar.style.cssText = 'margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;';
+      bar.innerHTML = '<button type="button" class="rv-remind-btn" id="rv-purge-btn" style="border-color:var(--taken);color:var(--taken);">🧹 حذف الحجوزات الوهمية</button>';
+      list.insertBefore(bar, list.firstChild);
+      document.getElementById('rv-purge-btn').addEventListener('click', function(){
+        var kw = window.prompt('اكتب كلمة في اسم المنتج لحذف كل الحجوزات التي تحتويها (مثال: نيروفيت). ويُحذف معها أي حجز برقم وهمي أو بمنتج بلا حروف.', 'نيروفيت');
+        if (kw === null) return;
+        kw = kw.trim();
+        var hit = all.filter(function(r){
+          var prod = String(r.product || '');
+          return (kw && prod.indexOf(kw) !== -1) || (r.phone && isFakePhone(r.phone)) || !/[A-Za-z\u0600-\u06FF0-9]/.test(prod);
+        });
+        if (!hit.length){ showAlert('لا توجد حجوزات مطابقة.'); return; }
+        showConfirm('سيتم حذف ' + hit.length + ' حجز نهائياً دون إرسال رسائل. متابعة؟', function(){
+          Promise.all(hit.map(function(r){
+            return dbDelete('bookings/' + r.clinic + '/' + r.dateIso + '/' + r.slotKey).then(function(){
+              return dbDelete(takenPath(r.clinic, r.dateIso, r.slotKey)).catch(function(){});
+            }).then(function(){
+              if (bookingsCache[r.clinic] && bookingsCache[r.clinic][r.dateIso]) delete bookingsCache[r.clinic][r.dateIso][r.slotKey];
+              try { repMonthRelease(r.clinic, r.dateIso, r.name, r.company || '', r.phone); } catch(e){}
+            });
+          })).then(function(){
+            renderDays(); renderBookingsList();
+            showAlert('تم حذف ' + hit.length + ' حجز.');
+          }).catch(function(){
+            showAlert('تعذر حذف بعض الحجوزات، حدّث الصفحة وحاول مرة أخرى.');
+            renderDays(); renderBookingsList();
+          });
+        });
+      });
+    })();
 
     // wire per-rep reminder links
     list.querySelectorAll('[data-remind-single]').forEach(function(a){
