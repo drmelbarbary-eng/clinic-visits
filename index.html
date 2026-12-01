@@ -1531,13 +1531,14 @@
           'data-phone="' + escapeHtml(r.phone || '') + '" data-name="' + escapeHtml(r.name) + '" data-company="' + escapeHtml(r.company || '') + '" ' +
           'data-cliniclabel="' + escapeHtml(g.clinicLabel) + '" ' +
           'data-datelabel="' + escapeHtml(g.dateLabel) + '" data-time="' + escapeHtml(r.time) + '">' + (r.phone ? 'إلغاء + واتساب' : 'إلغاء الحجز') + '</button>';
+        var thankBtn = r.phone ? '<a class="rv-remind-btn" target="_blank" rel="noopener" data-thank="1" data-phone="' + escapeHtml(r.phone) + '" data-name="' + escapeHtml(r.name) + '" data-cliniclabel="' + escapeHtml(g.clinicLabel) + '">شكر</a>' : '';
         var banBtn = '<button class="rv-remind-btn" type="button" style="border-color:#2b2b2b;color:#2b2b2b;" ' +
           'data-ban="1" data-clinic="' + escapeHtml(r.clinic) + '" data-date-iso="' + escapeHtml(r.dateIso) + '" data-slot="' + escapeHtml(String(r.slotKey)) + '" ' +
           'data-phone="' + escapeHtml(r.phone || '') + '" data-name="' + escapeHtml(r.name) + '" data-company="' + escapeHtml(r.company) + '">غياب (حظر)</button>';
         html += '<div class="rv-brow">' +
           '<div>' + r.time + '</div>' +
           '<div class="rv-bname">' + escapeHtml(r.name) + '<br><span class="rv-bmeta">' + escapeHtml(r.company) + (r.product ? ' · المنتج: ' + escapeHtml(r.product) : '') + '</span>' + pendingBadge(r) + '</div>' +
-          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + (g.past ? banBtn : confirmBtnFor(r) + reminderCell + deleteBtn + banBtn) + '</div>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + (g.past ? thankBtn + banBtn : confirmBtnFor(r) + reminderCell + deleteBtn + banBtn) + '</div>' +
           '</div>';
       });
       html += '</div>';
@@ -1600,6 +1601,15 @@
         });
       });
     })();
+
+    // رسالة شكر بسيطة للمندوب الذي حضر في موعده
+    list.querySelectorAll('[data-thank]').forEach(function(a){
+      var text = encodeURIComponent(
+        'السيد/ ' + a.getAttribute('data-name') + '\n' +
+        'نشكركم على الحضور في الموعد المحدد بـ' + a.getAttribute('data-cliniclabel') + '، ويسعدنا دائماً التعاون معكم.\n' +
+        'أ.د/ محمد البربري');
+      a.href = 'https://wa.me/' + waNumber(a.getAttribute('data-phone')) + '?text=' + text;
+    });
 
     // wire per-rep reminder links
     list.querySelectorAll('[data-remind-single]').forEach(function(a){
