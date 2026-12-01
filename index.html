@@ -2071,9 +2071,9 @@
             await dbSet('cancelreq/' + m.clinic + '/' + m.dateIso + '/' + m.slotKey, m.phone).catch(function(){});
             await dbDelete(bPath);
             await dbDelete(takenPath(m.clinic, m.dateIso, m.slotKey)).catch(function(){});
-            await dbDelete('cancelreq/' + m.clinic + '/' + m.dateIso + '/' + m.slotKey).catch(function(){});
             if (bookingsCache[m.clinic] && bookingsCache[m.clinic][m.dateIso]) delete bookingsCache[m.clinic][m.dateIso][m.slotKey];
-            repMonthRelease(m.clinic, m.dateIso, m.name, m.company, phoneRaw);
+            try { await repMonthRelease(m.clinic, m.dateIso, m.name, m.company, phoneRaw); } catch(e){}
+            await dbDelete('cancelreq/' + m.clinic + '/' + m.dateIso + '/' + m.slotKey).catch(function(){});
             await loadBookings();
             renderDays();
             renderBookingsList();
