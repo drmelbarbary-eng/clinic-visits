@@ -300,6 +300,10 @@
       t.innerHTML = '<p class="pt-small">تم تأكيد حجزك</p><div class="big">' + ar(got) + '</div><p>رقم دورك</p>' +
         '<p><b>' + CLINICS[clinic].label + '</b><br>' + dayLabel(dateIso) + '<br>مواعيد العيادة: ' + cfg.txt + '</p>' +
         '<p class="pt-small" style="color:#8a1f1f;font-weight:700">في حالة عدم التواجد داخل العيادة أثناء دورك، يُعدّ الحجز لاغياً تماماً.<br>الأرقام الزوجية مخصصة للحالات التي تحضر مباشرة.</p><p class="pt-small">برجاء الحضور في مواعيد العيادة، ويمكنك الاحتفاظ بصورة من هذه الشاشة.<br>لو تغيّرت ظروفك، يمكنك إلغاء الحجز بسهولة من أسفل الصفحة.<br>للاستفسار: ' + CLINICS[clinic].phone + '</p>';
+      var waMsg = encodeURIComponent('حجز جديد بعيادة طنطا\n' + 'الاسم: ' + name + '\n' + 'السن: ' + age + '\n' + 'رقم الموبايل: 0' + normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, '') + '\n' + 'نوع الحجز: ' + type + '\n' +
+        'اليوم: ' + dayLabel(dateIso) + '\n' + 'رقم الدور: ' + got);
+      t.innerHTML += '<div style="margin-top:12px"><a class="pt-btn" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#1F7A5C;color:#fff;border-color:#1F7A5C" href="https://wa.me/' + waNumber(CLINICS[clinic].phone) + '?text=' + waMsg + '">📲 أرسل حجزك إلى واتساب العيادة</a>' +
+        '<div class="pt-small" style="margin-top:6px">اضغط الزر وأرسل الرسالة ليصل حجزك إلى العيادة.</div></div>';
       t.style.display = 'block';
       t.scrollIntoView({behavior:'smooth', block:'center'});
       $('pt-name').value = ''; $('pt-age').value = ''; $('pt-phone').value = '';
