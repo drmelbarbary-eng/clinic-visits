@@ -1606,8 +1606,7 @@
     list.querySelectorAll('[data-thank]').forEach(function(a){
       var text = encodeURIComponent(
         'السيد/ ' + a.getAttribute('data-name') + '\n' +
-        'نشكركم على الحضور في الموعد المحدد بـ' + a.getAttribute('data-cliniclabel') + '، ويسعدنا دائماً التعاون معكم.\n' +
-        'أ.د/ محمد البربري');
+        'نشكركم على الزيارة في الموعد المحدد ويسعدنا دائماً استقبالكم');
       a.href = 'https://wa.me/' + waNumber(a.getAttribute('data-phone')) + '?text=' + text;
     });
 
