@@ -1517,7 +1517,7 @@
       html += '<div class="rv-blist" style="margin-bottom:14px;">' +
         '<div class="rv-brow rv-bhead"><div class="rv-day-group" style="grid-column: 1 / -1;">' +
           '<span>' + g.clinicLabel + ' — ' + g.dateLabel + (g.past ? ' (سابق)' : '') + '</span>' +
-          (g.past ? '' : '<button class="rv-remind-btn" data-remind-group="' + gi + '" type="button">إرسال تذكير لكل مندوبي اليوم</button>') +
+          '' +
         '</div></div>';
       g.rows.forEach(function(r){
         var reminderCell = '';
@@ -1538,7 +1538,7 @@
         html += '<div class="rv-brow">' +
           '<div>' + r.time + '</div>' +
           '<div class="rv-bname">' + escapeHtml(r.name) + '<br><span class="rv-bmeta">' + escapeHtml(r.company) + (r.product ? ' · المنتج: ' + escapeHtml(r.product) : '') + '</span>' + pendingBadge(r) + '</div>' +
-          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + (g.past ? banBtn + thankBtn : confirmBtnFor(r) + reminderCell + deleteBtn + banBtn + thankBtn) + '</div>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + (g.past ? banBtn + thankBtn : confirmBtnFor(r) + deleteBtn + banBtn + thankBtn) + '</div>' +
           '</div>';
       });
       html += '</div>';
