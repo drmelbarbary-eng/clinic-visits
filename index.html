@@ -1538,7 +1538,7 @@
         html += '<div class="rv-brow">' +
           '<div>' + r.time + '</div>' +
           '<div class="rv-bname">' + escapeHtml(r.name) + '<br><span class="rv-bmeta">' + escapeHtml(r.company) + (r.product ? ' · المنتج: ' + escapeHtml(r.product) : '') + '</span>' + pendingBadge(r) + '</div>' +
-          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + (g.past ? thankBtn + banBtn : confirmBtnFor(r) + reminderCell + deleteBtn + banBtn) + '</div>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + (g.past ? banBtn + thankBtn : confirmBtnFor(r) + reminderCell + deleteBtn + banBtn) + '</div>' +
           '</div>';
       });
       html += '</div>';
