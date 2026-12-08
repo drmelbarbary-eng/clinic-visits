@@ -199,7 +199,7 @@
       <a class="pt-btn" target="_blank" rel="noopener" href="https://www.facebook.com/profile.php?id=100063690654377">🌎 تابعنا على فيسبوك</a>
     </div>
 
-    <button class="pt-admin-link" id="pt-admin-toggle" type="button">دخول السكرتارية</button>
+    <button class="pt-admin-link" id="pt-admin-toggle" type="button" style="display:none">دخول السكرتارية</button>
     <div class="pt-admin" id="pt-admin">
       <div id="pt-login">
         <div class="pt-title">دخول السكرتارية</div>
@@ -664,6 +664,8 @@
     else window.prompt('انسخ الرقم:', INSTAPAY);
   });
 
+  // رابط دخول السكرتارية مخفي عن المرضى؛ يظهر فقط عند فتح الصفحة بـ ?admin=1
+  try { if (new URLSearchParams(window.location.search).get('admin') === '1') $('pt-admin-toggle').style.display = 'block'; } catch(e){}
   document.querySelectorAll('[data-info]').forEach(function(e){
     if (LOCKED && e.getAttribute('data-info') !== LOCKED) e.style.display = 'none';
   });
