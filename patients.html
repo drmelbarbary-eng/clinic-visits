@@ -145,7 +145,7 @@
   <img class="pt-card-img" src="patients-card.jpg" alt="الأستاذ الدكتور محمد البربري - استشاري أمراض القلب والأوعية الدموية">
   <div class="pt-head">
     <h1>حجز كشف</h1>
-    <p>عيادة طنطا — اختر اليوم وسجّل بياناتك لتحصل على رقم دورك</p>
+    <p id="pt-sub">عيادة طنطا — اختر اليوم وسجّل بياناتك لتحصل على رقم دورك</p>
   </div>
 
   <div class="pt-body">
@@ -229,10 +229,22 @@
         6: {txt: '٤ – ٧ مساءً', start: 16}, 0: {txt: '٤ – ٧ مساءً', start: 16},
         1: {txt: '٧ – ١٠ مساءً', start: 19}, 2: {txt: '٤ – ٧ مساءً', start: 16}, 3: {txt: '٤ – ٧ مساءً', start: 16}
       }
+    },
+    mahalla: {
+      label: 'عيادة محلة مرحوم', phone: '01005743352', cap: 10,
+      prices: {'كشف': 320, 'إعادة': 160},
+      days: {
+        1: {txt: '٨ – ١٠ مساءً', start: 20}, 4: {txt: '٨ – ١٠ مساءً', start: 20}
+      }
     }
   };
   var INSTAPAY = '01100072294';
   var PRICES = {'كشف': 450, 'إعادة': 260, 'كشف مع إيكو': 750, 'إيكو فقط': 450, 'رسم قلب فقط': 150};
+  function pricesOf(k){ return (CLINICS[k] && CLINICS[k].prices) || PRICES; }
+  function priceOf(k, type){ return pricesOf(k)[type]; }
+  // رابط مخصص لعيادة واحدة: patients.html?clinic=mahalla  (أو ?clinic=tanta)
+  var LOCKED = null;
+  try { var q = new URLSearchParams(window.location.search).get('clinic'); if (q && CLINICS[q]) LOCKED = q; } catch(e){}
   var TYPE_LABELS = {'كشف': 'كشف', 'إعادة': 'إعادة', 'كشف مع إيكو': 'كشف مع إيكو', 'إيكو فقط': 'إيكو على القلب فقط', 'رسم قلب فقط': 'رسم قلب فقط'};
   var DAYS_AHEAD = 21;
   var DAY_NAMES = {0:'الأحد',1:'الاثنين',2:'الثلاثاء',3:'الأربعاء',4:'الخميس',5:'الجمعة',6:'السبت'};
@@ -303,7 +315,7 @@
   }
 
   // ---- حالة الصفحة ----
-  var clinic = 'tanta', dateIso = null, takenByDate = {};
+  var clinic = LOCKED || 'tanta', dateIso = null, takenByDate = {};
 
   function countFor(clinicKey, iso){
     var d = (takenByDate[clinicKey] || {})[iso] || {};
@@ -311,7 +323,9 @@
   }
 
   function renderClinics(){
-    $('pt-clinics').style.display = Object.keys(CLINICS).length > 1 ? 'flex' : 'none';
+    $('pt-clinics').style.display = (Object.keys(CLINICS).length > 1 && !LOCKED) ? 'flex' : 'none';
+    $('pt-sub').textContent = CLINICS[clinic].label + ' — اختر اليوم وسجّل بياناتك لتحصل على رقم دورك';
+    fillTypes();
     $('pt-clinics').innerHTML = Object.keys(CLINICS).map(function(k){
       return '<button type="button" class="pt-chip' + (k === clinic ? ' on' : '') + '" data-c="' + k + '">' + CLINICS[k].label + '</button>';
     }).join('');
@@ -399,11 +413,11 @@
       t.innerHTML = '<p class="pt-small">تم تأكيد حجزك</p><div class="big">' + ar(got) + '</div><p>رقم دورك</p>' +
         '<p><b>' + CLINICS[clinic].label + '</b><br>' + dayLabel(dateIso) + '<br>مواعيد العيادة: ' + cfg.txt + '</p>' +
         '<p class="pt-small" style="color:#8a1f1f;font-weight:700">في حالة عدم التواجد داخل العيادة أثناء دورك، يُعدّ الحجز لاغياً تماماً.<br>الأرقام الزوجية مخصصة للحالات التي تحضر مباشرة.</p><p class="pt-small">برجاء الحضور في مواعيد العيادة، ويمكنك الاحتفاظ بصورة من هذه الشاشة.<br>لو تغيّرت ظروفك، يمكنك إلغاء الحجز بسهولة من أسفل الصفحة.<br>للاستفسار: ' + CLINICS[clinic].phone + '</p>';
-      var waMsg = encodeURIComponent('حجز جديد بعيادة طنطا\n' + 'الاسم: ' + name + '\n' + 'السن: ' + age + '\n' + 'رقم الموبايل: 0' + normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, '') + '\n' + 'نوع الحجز: ' + (TYPE_LABELS[type] || type) + '\n' + ($('pt-prepaid').checked ? 'المبلغ: ' + ar(PRICES[type] || 0) + ' جنيه\n' : '') +
+      var waMsg = encodeURIComponent('حجز جديد ب' + CLINICS[clinic].label + '\n' + 'الاسم: ' + name + '\n' + 'السن: ' + age + '\n' + 'رقم الموبايل: 0' + normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, '') + '\n' + 'نوع الحجز: ' + (TYPE_LABELS[type] || type) + '\n' + ($('pt-prepaid').checked ? 'المبلغ: ' + ar(priceOf(clinic, type) || 0) + ' جنيه\n' : '') +
         'اليوم: ' + dayLabel(dateIso) + '\n' + 'رقم الدور: ' + got +
         ($('pt-prepaid').checked ? '\nالدفع: إنستاباي على ' + INSTAPAY + ' (مرفق لقطة الشاشة)' : '\nالدفع: عند الحضور'));
       t.innerHTML += $('pt-prepaid').checked
-        ? '<p class="pt-small">المبلغ: <b>' + ar(PRICES[type] || 0) + ' جنيه</b> — إنستاباي على <b dir="ltr">' + INSTAPAY + '</b>، أرسل لقطة الشاشة على واتساب العيادة.</p>'
+        ? '<p class="pt-small">المبلغ: <b>' + ar(priceOf(clinic, type) || 0) + ' جنيه</b> — إنستاباي على <b dir="ltr">' + INSTAPAY + '</b>، أرسل لقطة الشاشة على واتساب العيادة.</p>'
         : '<p class="pt-small">الدفع عند الحضور.</p>';
       t.innerHTML += '<div style="margin-top:12px"><a class="pt-btn" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#1F7A5C;color:#fff;border-color:#1F7A5C" href="https://wa.me/' + waNumber(CLINICS[clinic].phone) + '?text=' + waMsg + '">📲 أرسل حجزك إلى واتساب العيادة</a>' +
         '<div class="pt-small" style="margin-top:6px">اضغط الزر وأرسل الرسالة ليصل حجزك إلى العيادة.</div></div>';
@@ -479,7 +493,7 @@
       var cfg = CLINICS[aClinic].days[dateFromIso(aDate).getUTCDay()] || {txt: ''};
       return encodeURIComponent('السيد/ ' + (r.name || '') + '\n' + 'تم تأكيد حجزكم في ' + CLINICS[aClinic].label + '\n' +
         'اليوم: ' + dayLabel(aDate) + '\n' + 'رقم دوركم: ' + ar(n) + '\n' + 'مواعيد العيادة: ' + cfg.txt + '\n' +
-        (PRICES[r.type] ? 'المبلغ: ' + ar(PRICES[r.type]) + ' جنيه' + '\n' : '') +
+        (priceOf(aClinic, r.type) ? 'المبلغ: ' + ar(priceOf(aClinic, r.type)) + ' جنيه' + '\n' : '') +
         'في حالة عدم التواجد داخل العيادة أثناء دوركم يُعدّ الحجز لاغياً تماماً.\n' + 'أ.د/ محمد البربري');
     }
     var bulk = '<div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pt-btn" id="pt-a-sheet">🖨️ كشف اليوم (طباعة)</button><button type="button" class="pt-btn" id="pt-a-sheet-wa">📋 إرسال الكشف واتساب</button><button type="button" class="pt-btn" id="pt-a-remind-all">إرسال تذكير لكل حجوزات اليوم</button></div>';
@@ -616,16 +630,20 @@
   });
 
   // ---- الأسعار والدفع الاختياري ----
-  $('pt-type').innerHTML = Object.keys(PRICES).map(function(k){
-    return '<option value="' + k + '">' + TYPE_LABELS[k] + '</option>';
-  }).join('');
-  function updatePay(){ $('pt-pay-amt').textContent = 'المبلغ: ' + ar(PRICES[$('pt-type').value]) + ' جنيه'; }
+  function fillTypes(){
+    var P = pricesOf(clinic);
+    $('pt-type').innerHTML = Object.keys(P).map(function(k){
+      return '<option value="' + k + '">' + (TYPE_LABELS[k] || k) + '</option>';
+    }).join('');
+    updatePay();
+  }
+  function updatePay(){ $('pt-pay-amt').textContent = 'المبلغ: ' + ar(priceOf(clinic, $('pt-type').value)) + ' جنيه'; }
   function togglePay(){
     var on = $('pt-prepaid').checked;
     $('pt-pay-detail').style.display = on ? 'block' : 'none';
     $('pt-pay-none').style.display = on ? 'none' : 'block';
   }
-  $('pt-type').addEventListener('change', updatePay); updatePay();
+  $('pt-type').addEventListener('change', updatePay);
   $('pt-prepaid').addEventListener('change', togglePay); togglePay();
   $('pt-pay-num').textContent = INSTAPAY;
   $('pt-pay-copy').addEventListener('click', function(){
