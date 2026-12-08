@@ -138,6 +138,9 @@
   .pt-btn.del{border-color:var(--taken);color:var(--taken)}
   .pt-pin{display:flex;gap:8px}
   .pt-pin input{flex:1;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1.5px solid var(--line)}
+  .pt-info-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:14px;line-height:1.9}
+  .pt-info-card b{color:var(--teal-deep);font-size:15px}
+  .pt-info-card a{color:var(--teal-deep);font-weight:700}
 </style>
 </head>
 <body>
@@ -186,6 +189,14 @@
       <p class="pt-small" style="margin:0 0 10px">اكتب رقم الموبايل الذي حجزت به، وسنعرض لك حجزك لتلغيه.</p>
       <div class="pt-pin"><input type="tel" id="pt-c-phone" inputmode="tel" placeholder="01xxxxxxxxx"><button class="pt-btn" id="pt-c-search" type="button">بحث</button></div>
       <div id="pt-c-results" style="margin-top:10px"></div>
+    </div>
+
+    <div style="margin-top:30px;border-top:1px dashed var(--line);padding-top:6px" id="pt-info">
+      <div class="pt-title" style="font-size:19px">عناوين العيادات</div>
+      <div class="pt-info-card" data-info="tanta"><b>عيادة طنطا</b><br>🏨 البرج الزجاجي، مقابل محطة القطار، الدور الرابع<br>📞 <a href="tel:01123411992" dir="ltr">01123411992</a></div>
+      <div class="pt-info-card" data-info="mahalla"><b>عيادة محلة مرحوم</b><br>🏨 الموقف، أمام مدرسة الإعدادي للبنين<br>📞 <a href="tel:01005743352" dir="ltr">01005743352</a></div>
+      <p class="pt-small" style="margin:0 0 10px">للاستفسار والحجز برجاء الاتصال بالأرقام أعلاه.</p>
+      <a class="pt-btn" target="_blank" rel="noopener" href="https://www.facebook.com/profile.php?id=100063690654377">🌎 تابعنا على فيسبوك</a>
     </div>
 
     <button class="pt-admin-link" id="pt-admin-toggle" type="button">دخول السكرتارية</button>
@@ -653,6 +664,9 @@
     else window.prompt('انسخ الرقم:', INSTAPAY);
   });
 
+  document.querySelectorAll('[data-info]').forEach(function(e){
+    if (LOCKED && e.getAttribute('data-info') !== LOCKED) e.style.display = 'none';
+  });
   renderClinics();
   loadTaken().then(renderDays);
 })();
