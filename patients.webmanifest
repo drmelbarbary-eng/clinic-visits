@@ -7,8 +7,8 @@
   "scope": "/clinic-visits/patients.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0a2540",
-  "theme_color": "#0d4f6b",
+  "background_color": "#1B4F8F",
+  "theme_color": "#1B4F8F",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
