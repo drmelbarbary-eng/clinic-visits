@@ -43,6 +43,11 @@
   .pt-ticket{display:none;text-align:center;background:#fff;border:2px dashed var(--brass);border-radius:16px;padding:22px 16px;margin-top:18px}
   .pt-ticket .big{font-family:'Cairo',sans-serif;font-size:76px;font-weight:800;color:var(--maroon);line-height:1.1}
   .pt-ticket p{margin:6px 0;font-weight:600}
+  .pt-pay{margin:14px 0;padding:12px 14px;border:1.5px dashed var(--teal);border-radius:10px;background:#fff}
+  .pt-pay-h{font-weight:800;color:var(--teal-deep);margin-bottom:4px}
+  .pt-pay-amt{font-size:22px;font-weight:800;color:var(--maroon);margin-bottom:4px}
+  .pt-pay-chk{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;font-weight:700;cursor:pointer}
+  .pt-pay-chk input{margin-top:5px}
   .pt-small{font-size:13px;color:var(--ink-soft)}
   .pt-admin-link{display:block;margin:30px auto 0;background:none;border:0;font:inherit;font-size:13px;color:var(--ink-soft);text-decoration:underline;cursor:pointer}
   .pt-admin{display:none;border-top:1px dashed var(--line);margin-top:26px;padding-top:6px}
@@ -77,7 +82,14 @@
       <div class="pt-field"><label for="pt-age">السن</label><input type="number" id="pt-age" inputmode="numeric" min="0" max="120" placeholder="بالسنوات"></div>
       <div class="pt-field"><label for="pt-phone">رقم الموبايل</label><input type="tel" id="pt-phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
       <div class="pt-field"><label for="pt-type">نوع الحجز</label>
-        <select id="pt-type"><option value="كشف">كشف</option><option value="كشف مع إيكو">كشف مع إيكو</option><option value="إيكو فقط">إيكو فقط</option><option value="إعادة">إعادة</option></select>
+        <select id="pt-type"></select>
+      </div>
+      <div class="pt-pay" id="pt-pay">
+        <div class="pt-pay-h">💳 الدفع (اختياري)</div>
+        <div id="pt-pay-amt" class="pt-pay-amt"></div>
+        <div class="pt-small">يمكنك الدفع عند الحضور، أو مسبقاً عبر إنستاباي على الرقم <b dir="ltr" id="pt-pay-num"></b>
+          <button type="button" class="pt-btn" id="pt-pay-copy" style="margin-right:6px">نسخ الرقم</button></div>
+        <label class="pt-pay-chk"><input type="checkbox" id="pt-prepaid"> سأدفع مسبقاً عبر إنستاباي وأرسل لقطة الشاشة على واتساب العيادة</label>
       </div>
       <button class="pt-submit" id="pt-submit" type="button">احجز رقم دور</button>
       <div class="pt-msg" id="pt-msg"></div>
@@ -135,6 +147,9 @@
       }
     }
   };
+  var INSTAPAY = '01100072294';
+  var PRICES = {'كشف': 450, 'إعادة': 260, 'كشف مع إيكو': 750, 'إيكو فقط': 450, 'رسم قلب فقط': 150};
+  var TYPE_LABELS = {'كشف': 'كشف', 'إعادة': 'إعادة', 'كشف مع إيكو': 'كشف مع إيكو', 'إيكو فقط': 'إيكو على القلب فقط', 'رسم قلب فقط': 'رسم قلب فقط'};
   var DAYS_AHEAD = 21;
   var DAY_NAMES = {0:'الأحد',1:'الاثنين',2:'الثلاثاء',3:'الأربعاء',4:'الخميس',5:'الجمعة',6:'السبت'};
   var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -280,7 +295,7 @@
       for (var n = 1; n <= cap * 2 && got === null; n += 2){  // أرقام فردية فقط للحجز المسبق
         if (day[n]) continue;
         try {
-          await dbSet('patients/' + clinic + '/' + dateIso + '/' + n, {name: name, age: age, phone: normalizePhone(phone), type: type, mk: await cancelKey(phone), bookedAt: new Date().toISOString()});
+          await dbSet('patients/' + clinic + '/' + dateIso + '/' + n, {name: name, age: age, prepaid: $('pt-prepaid').checked, phone: normalizePhone(phone), type: type, mk: await cancelKey(phone), bookedAt: new Date().toISOString()});
           got = n;
         } catch(e){
           fails++;
@@ -300,13 +315,15 @@
       t.innerHTML = '<p class="pt-small">تم تأكيد حجزك</p><div class="big">' + ar(got) + '</div><p>رقم دورك</p>' +
         '<p><b>' + CLINICS[clinic].label + '</b><br>' + dayLabel(dateIso) + '<br>مواعيد العيادة: ' + cfg.txt + '</p>' +
         '<p class="pt-small" style="color:#8a1f1f;font-weight:700">في حالة عدم التواجد داخل العيادة أثناء دورك، يُعدّ الحجز لاغياً تماماً.<br>الأرقام الزوجية مخصصة للحالات التي تحضر مباشرة.</p><p class="pt-small">برجاء الحضور في مواعيد العيادة، ويمكنك الاحتفاظ بصورة من هذه الشاشة.<br>لو تغيّرت ظروفك، يمكنك إلغاء الحجز بسهولة من أسفل الصفحة.<br>للاستفسار: ' + CLINICS[clinic].phone + '</p>';
-      var waMsg = encodeURIComponent('حجز جديد بعيادة طنطا\n' + 'الاسم: ' + name + '\n' + 'السن: ' + age + '\n' + 'رقم الموبايل: 0' + normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, '') + '\n' + 'نوع الحجز: ' + type + '\n' +
-        'اليوم: ' + dayLabel(dateIso) + '\n' + 'رقم الدور: ' + got);
+      var waMsg = encodeURIComponent('حجز جديد بعيادة طنطا\n' + 'الاسم: ' + name + '\n' + 'السن: ' + age + '\n' + 'رقم الموبايل: 0' + normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, '') + '\n' + 'نوع الحجز: ' + (TYPE_LABELS[type] || type) + '\n' + 'المبلغ: ' + ar(PRICES[type] || 0) + ' جنيه\n' +
+        'اليوم: ' + dayLabel(dateIso) + '\n' + 'رقم الدور: ' + got +
+        ($('pt-prepaid').checked ? '\nالدفع: إنستاباي على ' + INSTAPAY + ' (مرفق لقطة الشاشة)' : '\nالدفع: عند الحضور'));
+      t.innerHTML += '<p class="pt-small">المبلغ: <b>' + ar(PRICES[type] || 0) + ' جنيه</b> — ' + ($('pt-prepaid').checked ? 'إنستاباي على <b dir="ltr">' + INSTAPAY + '</b>، أرسل لقطة الشاشة على واتساب العيادة.' : 'الدفع عند الحضور، أو مسبقاً عبر إنستاباي على <b dir="ltr">' + INSTAPAY + '</b>.') + '</p>';
       t.innerHTML += '<div style="margin-top:12px"><a class="pt-btn" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#1F7A5C;color:#fff;border-color:#1F7A5C" href="https://wa.me/' + waNumber(CLINICS[clinic].phone) + '?text=' + waMsg + '">📲 أرسل حجزك إلى واتساب العيادة</a>' +
         '<div class="pt-small" style="margin-top:6px">اضغط الزر وأرسل الرسالة ليصل حجزك إلى العيادة.</div></div>';
       t.style.display = 'block';
       t.scrollIntoView({behavior:'smooth', block:'center'});
-      $('pt-name').value = ''; $('pt-age').value = ''; $('pt-phone').value = '';
+      $('pt-name').value = ''; $('pt-age').value = ''; $('pt-phone').value = ''; $('pt-prepaid').checked = false;
       dateIso = null;
     } catch(e){
       showMsg('تعذر الاتصال بالخادم، برجاء المحاولة مرة أخرى.');
@@ -376,7 +393,9 @@
     box.innerHTML = bulk + ns.map(function(n){
       var r = data[n] || {};
       var wa = 'https://wa.me/' + waNumber(r.phone) + '?text=' + remindText(n, r);
-      return '<div class="pt-row"><div class="pt-num">' + ar(n) + '</div><div class="info"><b>' + esc(r.name) + '</b>' + (r.age !== undefined ? ' · ' + ar(r.age) + ' سنة' : '') + '<br>' + esc(r.phone) + ' · ' + esc(r.type) + '</div>' +
+      return '<div class="pt-row"><div class="pt-num">' + ar(n) + '</div><div class="info"><b>' + esc(r.name) + '</b>' + (r.age !== undefined ? ' · ' + ar(r.age) + ' سنة' : '') + '<br>' + esc(r.phone) + ' · ' + esc(TYPE_LABELS[r.type] || r.type) + (PRICES[r.type] ? ' · ' + ar(PRICES[r.type]) + ' جنيه' : '') +
+        (r.paid ? '<br><b style="color:#2F6F5E">✓ مدفوع</b>' : (r.prepaid ? '<br><b style="color:#B25E00">💳 يقول إنه دفع إنستاباي — تحقق</b>' : '')) + '</div>' +
+        '<button type="button" class="pt-btn" data-paid="' + n + '">' + (r.paid ? 'إلغاء المدفوع' : 'مدفوع ✓') + '</button>' +
         '<a class="pt-btn" target="_blank" rel="noopener" href="' + wa + '">تذكير</a>' +
         '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button>' +
         '<button type="button" class="pt-btn del" data-delall="' + n + '" title="حذف كل الحجوزات القادمة بهذا الرقم">حذف كل حجوزاته</button></div>';
@@ -390,7 +409,7 @@
     $('pt-a-sheet').addEventListener('click', function(){
       var rows = sheetRows().map(function(x){
         var r = x.r;
-        return '<tr><td class="n">' + ar(x.n) + '</td><td>' + (r ? esc(r.name) : '') + '</td><td class="c">' + (r && r.age !== undefined ? ar(r.age) : '') + '</td><td class="c" dir="ltr">' + (r ? '0' + esc(String(r.phone).replace(/^20/, '')) : '') + '</td><td class="c">' + (r ? esc(r.type) : '') + '</td><td></td></tr>';
+        return '<tr><td class="n">' + ar(x.n) + '</td><td>' + (r ? esc(r.name) : '') + '</td><td class="c">' + (r && r.age !== undefined ? ar(r.age) : '') + '</td><td class="c" dir="ltr">' + (r ? '0' + esc(String(r.phone).replace(/^20/, '')) : '') + '</td><td class="c">' + (r ? esc(TYPE_LABELS[r.type] || r.type) : '') + '</td><td class="c">' + (r ? (r.paid ? '✓ مدفوع' : (r.prepaid ? 'إنستاباي (للتحقق)' : '')) : '') + '</td><td></td></tr>';
       }).join('');
       var dl = dayLabel(aDate), sp = dl.indexOf(' ');
       var heading = 'حالات اليوم ' + dl.slice(0, sp) + ' الموافق ' + dl.slice(sp + 1) + ' ' + ar(aDate.slice(0, 4));
@@ -411,7 +430,7 @@
         'td.n{width:38px;text-align:center;font-weight:700}td.c{text-align:center}tr{height:10.5mm}@media print{button{display:none}}</style></head><body>' +
         '<div style="text-align:center"><img src="' + logo + '" style="max-height:32mm;max-width:100%"></div>' +
         '<h1 style="text-align:center;margin:8px 0 2px">' + esc(heading) + '</h1><p style="text-align:center">' + esc(CLINICS[aClinic].label) + ' · الأرقام الفردية: حجز مسبق · الأرقام الزوجية: حضور مباشر</p>' +
-        '<table><thead><tr><th>م</th><th>الاسم</th><th>السن</th><th>الموبايل</th><th>النوع</th><th>ملاحظات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<table><thead><tr><th>م</th><th>الاسم</th><th>السن</th><th>الموبايل</th><th>النوع</th><th>الدفع</th><th>ملاحظات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         '<p style="margin-top:12px"><button onclick="window.print()">طباعة</button></p></body></html>');
       w.document.close();
     });
@@ -419,7 +438,7 @@
       var lines = ['كشف ' + CLINICS[aClinic].label + ' — ' + dayLabel(aDate), ''];
       sheetRows().forEach(function(x){
         var r = x.r;
-        lines.push(ar(x.n) + '- ' + (r ? r.name + (r.age !== undefined ? ' (' + ar(r.age) + ' سنة)' : '') + ' · 0' + String(r.phone).replace(/^20/, '') + ' · ' + r.type : ''));
+        lines.push(ar(x.n) + '- ' + (r ? r.name + (r.age !== undefined ? ' (' + ar(r.age) + ' سنة)' : '') + ' · 0' + String(r.phone).replace(/^20/, '') + ' · ' + (TYPE_LABELS[r.type] || r.type) + (r.paid ? ' · مدفوع' : '') : ''));
       });
       window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
     });
@@ -448,6 +467,13 @@
           window.alert('تم حذف ' + cnt + ' حجز.');
           renderAdmin();
         } catch(e){ window.alert('تعذر الحذف.'); }
+      });
+    });
+    box.querySelectorAll('[data-paid]').forEach(function(b){
+      b.addEventListener('click', async function(){
+        var n = b.getAttribute('data-paid'), r = data[n] || {};
+        try { await dbSet('patients/' + aClinic + '/' + aDate + '/' + n + '/paid', !r.paid); renderAdminList(); }
+        catch(e){ window.alert('تعذر التحديث.'); }
       });
     });
     box.querySelectorAll('[data-del]').forEach(function(b){
@@ -511,6 +537,20 @@
     } catch(e){
       box.innerHTML = '<p class="pt-msg err">تعذر البحث الآن، برجاء المحاولة مرة أخرى.</p>';
     }
+  });
+
+  // ---- الأسعار والدفع الاختياري ----
+  $('pt-type').innerHTML = Object.keys(PRICES).map(function(k){
+    return '<option value="' + k + '">' + TYPE_LABELS[k] + ' — ' + ar(PRICES[k]) + ' جنيه</option>';
+  }).join('');
+  function updatePay(){ $('pt-pay-amt').textContent = 'المبلغ: ' + ar(PRICES[$('pt-type').value]) + ' جنيه'; }
+  $('pt-type').addEventListener('change', updatePay); updatePay();
+  $('pt-pay-num').textContent = INSTAPAY;
+  $('pt-pay-copy').addEventListener('click', function(){
+    var b = $('pt-pay-copy');
+    function done(){ b.textContent = 'تم النسخ ✓'; setTimeout(function(){ b.textContent = 'نسخ الرقم'; }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(INSTAPAY).then(done).catch(function(){ window.prompt('انسخ الرقم:', INSTAPAY); });
+    else window.prompt('انسخ الرقم:', INSTAPAY);
   });
 
   renderClinics();
