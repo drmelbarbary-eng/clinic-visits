@@ -384,10 +384,17 @@
     if (!ns.length){ box.innerHTML = '<p class="pt-small">لا توجد حجوزات.</p>'; return; }
     function remindText(n, r){
       var cfg = CLINICS[aClinic].days[dateFromIso(aDate).getUTCDay()] || {txt: ''};
-      return encodeURIComponent('تذكير بموعد حجزكم بـ' + CLINICS[aClinic].label + '\n' + 'السيد/ ' + (r.name || '') + '\n' +
+      return encodeURIComponent('تذكير بموعد حجزكم في ' + CLINICS[aClinic].label + '\n' + 'السيد/ ' + (r.name || '') + '\n' +
         'اليوم: ' + dayLabel(aDate) + '\n' + 'رقم دوركم: ' + ar(n) + '\n' + 'مواعيد العيادة: ' + cfg.txt + '\n' +
         'في حالة عدم التواجد داخل العيادة أثناء دوركم يُعدّ الحجز لاغياً تماماً.\n' +
         'للإلغاء برجاء استخدام رابط الحجز قبل بدء الكشف.');
+    }
+    function confirmText(n, r){
+      var cfg = CLINICS[aClinic].days[dateFromIso(aDate).getUTCDay()] || {txt: ''};
+      return encodeURIComponent('السيد/ ' + (r.name || '') + '\n' + 'تم تأكيد حجزكم في ' + CLINICS[aClinic].label + '\n' +
+        'اليوم: ' + dayLabel(aDate) + '\n' + 'رقم دوركم: ' + ar(n) + '\n' + 'مواعيد العيادة: ' + cfg.txt + '\n' +
+        (PRICES[r.type] ? 'المبلغ: ' + ar(PRICES[r.type]) + ' جنيه' + (r.paid ? ' (تم الدفع)' : '') + '\n' : '') +
+        'في حالة عدم التواجد داخل العيادة أثناء دوركم يُعدّ الحجز لاغياً تماماً.\n' + 'أ.د/ محمد البربري');
     }
     var bulk = '<div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pt-btn" id="pt-a-sheet">🖨️ كشف اليوم (طباعة)</button><button type="button" class="pt-btn" id="pt-a-sheet-wa">📋 إرسال الكشف واتساب</button><button type="button" class="pt-btn" id="pt-a-remind-all">إرسال تذكير لكل حجوزات اليوم</button></div>';
     box.innerHTML = bulk + ns.map(function(n){
@@ -396,6 +403,7 @@
       return '<div class="pt-row"><div class="pt-num">' + ar(n) + '</div><div class="info"><b>' + esc(r.name) + '</b>' + (r.age !== undefined ? ' · ' + ar(r.age) + ' سنة' : '') + '<br>' + esc(r.phone) + ' · ' + esc(TYPE_LABELS[r.type] || r.type) + (PRICES[r.type] ? ' · ' + ar(PRICES[r.type]) + ' جنيه' : '') +
         (r.paid ? '<br><b style="color:#2F6F5E">✓ مدفوع</b>' : (r.prepaid ? '<br><b style="color:#B25E00">💳 يقول إنه دفع إنستاباي — تحقق</b>' : '')) + '</div>' +
         '<button type="button" class="pt-btn" data-paid="' + n + '">' + (r.paid ? 'إلغاء المدفوع' : 'مدفوع ✓') + '</button>' +
+        '<a class="pt-btn" target="_blank" rel="noopener" style="border-color:#1F7A5C;color:#1F7A5C" data-notify="' + n + '" href="https://wa.me/' + waNumber(r.phone) + '?text=' + confirmText(n, r) + '">' + (r.notified ? '✅ أُرسل التأكيد' : '✅ تأكيد للمريض') + '</a>' +
         '<a class="pt-btn" target="_blank" rel="noopener" href="' + wa + '">تذكير</a>' +
         '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button>' +
         '<button type="button" class="pt-btn del" data-delall="' + n + '" title="حذف كل الحجوزات القادمة بهذا الرقم">حذف كل حجوزاته</button></div>';
@@ -467,6 +475,15 @@
           window.alert('تم حذف ' + cnt + ' حجز.');
           renderAdmin();
         } catch(e){ window.alert('تعذر الحذف.'); }
+      });
+    });
+    box.querySelectorAll('[data-notify]').forEach(function(a){
+      a.addEventListener('click', function(){
+        var n = a.getAttribute('data-notify');
+        if ((data[n] || {}).notified) return;
+        dbSet('patients/' + aClinic + '/' + aDate + '/' + n + '/notified', true).then(function(){
+          data[n].notified = true; a.textContent = '✅ أُرسل التأكيد';
+        }).catch(function(){});
       });
     });
     box.querySelectorAll('[data-paid]').forEach(function(b){
