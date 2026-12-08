@@ -406,10 +406,10 @@
       var w = window.open('', '_blank');
       if (!w){ window.alert('اسمح بالنوافذ المنبثقة ثم أعد المحاولة.'); return; }
       w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + heading + '</title><style>' +
-        'body{font-family:Cairo,Tahoma,Arial,sans-serif;margin:18px;color:#000}h1{font-size:20px;margin:0 0 4px}p{margin:0 0 10px;font-size:14px}' +
+        '@page{size:A4 portrait;margin:10mm}html{background:#ddd}body{font-family:Cairo,Tahoma,Arial,sans-serif;width:210mm;min-height:297mm;box-sizing:border-box;margin:0 auto;padding:10mm;background:#fff;color:#000}@media print{html{background:#fff}body{width:auto;min-height:0;padding:0}}h1{font-size:20px;margin:0 0 4px}p{margin:0 0 10px;font-size:14px}' +
         'table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #444;padding:6px 8px;text-align:right}th{background:#eee}' +
-        'td.n{width:38px;text-align:center;font-weight:700}td.c{text-align:center}tr{height:34px}@media print{button{display:none}}</style></head><body>' +
-        '<div style="text-align:center"><img src="' + logo + '" style="max-height:130px;max-width:100%"></div>' +
+        'td.n{width:38px;text-align:center;font-weight:700}td.c{text-align:center}tr{height:10.5mm}@media print{button{display:none}}</style></head><body>' +
+        '<div style="text-align:center"><img src="' + logo + '" style="max-height:32mm;max-width:100%"></div>' +
         '<h1 style="text-align:center;margin:8px 0 2px">' + esc(heading) + '</h1><p style="text-align:center">' + esc(CLINICS[aClinic].label) + ' · الأرقام الفردية: حجز مسبق · الأرقام الزوجية: حضور مباشر</p>' +
         '<table><thead><tr><th>م</th><th>الاسم</th><th>السن</th><th>الموبايل</th><th>النوع</th><th>ملاحظات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         '<p style="margin-top:12px"><button onclick="window.print()">طباعة</button></p></body></html>');
