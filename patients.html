@@ -148,7 +148,7 @@
   <img class="pt-card-img" src="patients-card-v3.jpg" alt="الأستاذ الدكتور محمد البربري - استشاري أمراض القلب والأوعية الدموية">
   <div class="pt-head">
     <h1>حجز كشف</h1>
-    <p id="pt-sub">عيادة طنطا — اختر اليوم وسجّل بياناتك لتحصل على رقم دورك</p>
+    <p id="pt-sub">اختر اليوم وسجّل بياناتك لتحصل على رقم دورك</p>
   </div>
 
   <div class="pt-body">
@@ -340,7 +340,6 @@
 
   function renderClinics(){
     $('pt-clinics').style.display = (Object.keys(CLINICS).length > 1 && !LOCKED) ? 'flex' : 'none';
-    $('pt-sub').textContent = CLINICS[clinic].label + ' — اختر اليوم وسجّل بياناتك لتحصل على رقم دورك';
     fillTypes();
     $('pt-clinics').innerHTML = Object.keys(CLINICS).map(function(k){
       return '<button type="button" class="pt-chip' + (k === clinic ? ' on' : '') + '" data-c="' + k + '">' + CLINICS[k].label + '</button>';
