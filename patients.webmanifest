@@ -1,0 +1,19 @@
+{
+  "id": "/clinic-visits/patients.html",
+  "name": "عيادة أ.د. محمد البربري",
+  "short_name": "حجز العيادة",
+  "description": "حجز كشف بعيادة أ.د. محمد البربري",
+  "start_url": "/clinic-visits/patients.html",
+  "scope": "/clinic-visits/patients.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a2540",
+  "theme_color": "#0d4f6b",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    { "src": "patients-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "patients-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "patients-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

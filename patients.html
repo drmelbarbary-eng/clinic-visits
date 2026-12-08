@@ -2,11 +2,91 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>حجز كشف — عيادة أ.د/ محمد البربري</title>
-<meta name="theme-color" content="#5C2426">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0d4f6b">
+<link rel="manifest" href="patients.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="patients-icon-192.png">
+<link rel="apple-touch-icon" href="patients-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="حجز العيادة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  /* عند فتح التطبيق من الأيقونة: ابعد المحتوى عن شريط الحالة (آيفون) */
+  @media (display-mode: standalone) {
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
+
+  #install-app-btn {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: 20px;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #0a2540, #0d4f6b);
+    color: #ffffff;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+  }
+  #install-app-btn .close-install {
+    margin-right: 4px;
+    padding: 0 4px;
+    opacity: 0.75;
+    font-size: 16px;
+    line-height: 1;
+  }
+  #ios-install-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.55);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    direction: rtl;
+  }
+  #ios-install-modal .modal-box {
+    background: #ffffff;
+    color: #0a2540;
+    border-radius: 16px;
+    max-width: 340px;
+    width: 100%;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  }
+  #ios-install-modal .modal-box h3 {
+    margin: 0 0 10px;
+    font-size: 17px;
+  }
+  #ios-install-modal .modal-box p {
+    margin: 0 0 16px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  #ios-install-modal .modal-close {
+    background: #0d4f6b;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 22px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+</style>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap');
   :root{
@@ -558,6 +638,90 @@
   renderClinics();
   loadTaken().then(renderDays);
 })();
+</script>
+<button id="install-app-btn" type="button">
+  <span>📲 ثبت أيقونة العيادة</span>
+  <span class="close-install" id="dismiss-install-btn" title="إخفاء">✕</span>
+</button>
+
+<div id="ios-install-modal">
+  <div class="modal-box">
+    <h3>تثبيت أيقونة العيادة على الموبايل</h3>
+    <p>
+      1. افتح الصفحة من متصفح <strong>سفاري (Safari)</strong>.<br>
+      2. اضغط على زر <strong>المشاركة</strong> (المربع بسهم للأعلى).<br>
+      3. اختر <strong>إضافة إلى الصفحة الرئيسية (Add to Home Screen)</strong>.<br>
+      4. اضغط <strong>إضافة</strong> لتظهر الأيقونة على شاشتك.
+    </p>
+    <button class="modal-close" id="close-ios-modal" type="button">حسناً</button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var installBtn = document.getElementById('install-app-btn');
+    var dismissBtn = document.getElementById('dismiss-install-btn');
+    var iosModal = document.getElementById('ios-install-modal');
+    var closeIosModal = document.getElementById('close-ios-modal');
+    if (!installBtn || !iosModal) return;
+
+    // قراءة/كتابة التخزين بأمان (قد يرمي خطأ في الوضع الخاص)
+    function store(key, value) {
+      try {
+        if (value === undefined) return localStorage.getItem(key);
+        localStorage.setItem(key, value);
+      } catch (e) { return null; }
+    }
+
+    var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone || store('hideInstallBtn') === '1') return;
+
+    var deferredPrompt = null;
+    // الآيباد الحديث يُعرّف نفسه كـ Macintosh
+    var isIOS = (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && !window.MSStream;
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'flex';
+    });
+
+    window.addEventListener('appinstalled', function () {
+      installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+
+    if (isIOS) {
+      installBtn.style.display = 'flex';
+    }
+
+    installBtn.addEventListener('click', function (e) {
+      if (e.target === dismissBtn) {
+        installBtn.style.display = 'none';
+        store('hideInstallBtn', '1');
+        return;
+      }
+
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function (choice) {
+          if (choice.outcome === 'accepted') installBtn.style.display = 'none';
+          deferredPrompt = null;
+        });
+      } else {
+        iosModal.style.display = 'flex';
+      }
+    });
+
+    closeIosModal.addEventListener('click', function () {
+      iosModal.style.display = 'none';
+    });
+
+    iosModal.addEventListener('click', function (e) {
+      if (e.target === iosModal) iosModal.style.display = 'none';
+    });
+  })();
 </script>
 </body>
 </html>
