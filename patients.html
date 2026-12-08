@@ -152,7 +152,7 @@
   </div>
 
   <div class="pt-body">
-    <div class="pt-note">رقم الدور يحدد ترتيبك في الكشف. برجاء الحضور في مواعيد العيادة المكتوبة أسفل اليوم.<br>أرقام الحجز المسبق فردية فقط، والأرقام الزوجية مخصصة للحالات التي تحضر مباشرة إلى العيادة.<br><span style="color:#8a1f1f">في حالة عدم التواجد داخل العيادة أثناء دورك، يُعدّ الحجز لاغياً تماماً.</span><br>يمكنك إلغاء حجزك بسهولة ودون أي حرج، قبل بدء الكشف، من خانة "عندك حجز وعايز تلغيه؟" أسفل الصفحة.</div>
+    <div class="pt-note">رقم الدور يحدد ترتيبك في الكشف. برجاء الحضور في مواعيد العيادة المكتوبة أسفل اليوم.<br>أرقام الحجز المسبق فردية فقط، والأرقام الزوجية مخصصة للحالات التي تحضر مباشرة إلى العيادة.<br><span style="color:#8a1f1f">في حالة عدم التواجد داخل العيادة أثناء دورك، يُعدّ الحجز لاغياً تماماً.</span><br><b>الحجز لا يتأكد إلا بإرسال رسالة الحجز على واتساب العيادة بعد إتمامه.</b><br>يمكنك إلغاء حجزك بسهولة ودون أي حرج، قبل بدء الكشف، من خانة "عندك حجز وعايز تلغيه؟" أسفل الصفحة.</div>
 
     <div class="pt-chips" id="pt-clinics" style="display:none"></div>
 
@@ -211,6 +211,8 @@
         <div class="pt-chips" id="pt-a-clinics" style="display:none"></div>
         <div class="pt-days" id="pt-a-days" style="margin-top:12px"></div>
         <div id="pt-a-list" style="margin-top:12px"></div>
+        <div class="pt-title" style="font-size:18px;margin-top:22px">الأرقام المحظورة</div>
+        <div id="pt-a-blocked"></div>
         <button class="pt-btn" id="pt-logout" type="button" style="margin-top:16px">تسجيل الخروج</button>
       </div>
     </div>
@@ -274,6 +276,9 @@
     if (/(\d)\1{5,}/.test(n)) return false;                 // أرقام وهمية مثل 1000000002 أو 1111111111
     return true;
   }
+  // الحجوزات الجديدة غير مؤكدة حتى تؤكدها السكرتارية (بعد وصول رسالة المريض على واتساب)
+  var CONFIRM_START = '2026-12-08T21:40:43.000Z';
+  function isUnconfirmed(r){ return !!(r && r.bookedAt && r.bookedAt >= CONFIRM_START && !r.notified); }
   var MAX_UPCOMING = 2;   // أقصى عدد حجوزات قادمة لنفس الرقم
   function waNumber(v){ var n = normalizePhone(v); if (/^1[0125]\d{8}$/.test(n)) n = '20' + n; return n; }
 
@@ -395,6 +400,9 @@
     try {
       var day = (await dbGet('ptaken/' + clinic + '/' + dateIso)) || {};
       var marker = await phoneMarker(phone);
+      var blocked = null;
+      try { blocked = await dbGet('pblocked/' + marker); } catch(e){ blocked = null; }
+      if (blocked){ showMsg('عذراً، لا يمكن إتمام الحجز بهذا الرقم. برجاء التواصل مع العيادة هاتفياً.'); btn.disabled = false; return; }
       if (day[marker]){ showMsg('لديك حجز بالفعل في هذا اليوم بنفس الرقم.'); btn.disabled = false; return; }
       await loadTaken();
       var upcoming = 0, byD = takenByDate[clinic] || {};
@@ -431,7 +439,7 @@
         ? '<p class="pt-small">المبلغ: <b>' + ar(priceOf(clinic, type) || 0) + ' جنيه</b> — إنستاباي على <b dir="ltr">' + INSTAPAY + '</b>، أرسل لقطة الشاشة على واتساب العيادة.</p>'
         : '<p class="pt-small">الدفع عند الحضور.</p>';
       t.innerHTML += '<div style="margin-top:12px"><a class="pt-btn" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#1F7A5C;color:#fff;border-color:#1F7A5C" href="https://wa.me/' + waNumber(CLINICS[clinic].phone) + '?text=' + waMsg + '">📲 أرسل حجزك إلى واتساب العيادة</a>' +
-        '<div class="pt-small" style="margin-top:6px">اضغط الزر وأرسل الرسالة ليصل حجزك إلى العيادة.</div></div>';
+        '<div class="pt-small" style="margin-top:6px;color:#8a1f1f;font-weight:700">⚠️ حجزك لا يُعتبر مؤكداً إلا بعد إرسال هذه الرسالة على واتساب العيادة، وقد يُلغى الحجز غير المؤكد قبل موعد الكشف.</div></div>';
       t.style.display = 'block';
       t.scrollIntoView({behavior:'smooth', block:'center'});
       $('pt-name').value = ''; $('pt-age').value = ''; $('pt-phone').value = ''; $('pt-prepaid').checked = false; togglePay();
@@ -482,6 +490,28 @@
       b.addEventListener('click', function(){ aDate = b.getAttribute('data-d'); renderAdmin(); });
     });
     renderAdminList();
+    renderBlocked();
+  }
+
+  async function renderBlocked(){
+    var box = $('pt-a-blocked');
+    if (!box) return;
+    try {
+      var info = (await dbGet('pblockedinfo')) || {}, ks = Object.keys(info);
+      if (!ks.length){ box.innerHTML = '<p class="pt-small">لا توجد أرقام محظورة.</p>'; return; }
+      box.innerHTML = ks.map(function(k){
+        var x = info[k] || {};
+        return '<div class="pt-row"><div class="info"><b>' + esc(x.name || '') + '</b><br>' + esc(x.phone || '') + '</div><button type="button" class="pt-btn" data-unblock="' + esc(k) + '">رفع الحظر</button></div>';
+      }).join('');
+      box.querySelectorAll('[data-unblock]').forEach(function(b){
+        b.addEventListener('click', async function(){
+          var k = b.getAttribute('data-unblock');
+          if (!window.confirm('رفع الحظر عن هذا الرقم؟')) return;
+          try { await dbDelete('pblocked/' + k); await dbDelete('pblockedinfo/' + k); renderBlocked(); }
+          catch(e){ window.alert('تعذر رفع الحظر.'); }
+        });
+      });
+    } catch(e){ box.innerHTML = '<p class="pt-small">تعذر قراءة القائمة (أضف قواعد الحظر في Firebase).</p>'; }
   }
 
   async function renderAdminList(){
@@ -507,15 +537,18 @@
         (priceOf(aClinic, r.type) ? 'المبلغ: ' + ar(priceOf(aClinic, r.type)) + ' جنيه' + '\n' : '') +
         'في حالة عدم التواجد داخل العيادة أثناء دوركم يُعدّ الحجز لاغياً تماماً.\n' + 'أ.د/ محمد البربري');
     }
-    var bulk = '<div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pt-btn" id="pt-a-sheet">🖨️ كشف اليوم (طباعة)</button><button type="button" class="pt-btn" id="pt-a-sheet-wa">📋 إرسال الكشف واتساب</button><button type="button" class="pt-btn" id="pt-a-remind-all">إرسال تذكير لكل حجوزات اليوم</button></div>';
+    var uncList = ns.filter(function(n){ return isUnconfirmed(data[n]); });
+    var bulk = '<div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pt-btn" id="pt-a-sheet">🖨️ كشف اليوم (طباعة)</button><button type="button" class="pt-btn" id="pt-a-sheet-wa">📋 إرسال الكشف واتساب</button><button type="button" class="pt-btn" id="pt-a-remind-all">إرسال تذكير لكل حجوزات اليوم</button>' + (uncList.length ? '<button type="button" class="pt-btn del" id="pt-a-purge-unc">إلغاء غير المؤكد (' + ar(uncList.length) + ')</button>' : '') + '</div>';
     box.innerHTML = bulk + ns.map(function(n){
       var r = data[n] || {};
       var wa = 'https://wa.me/' + waNumber(r.phone) + '?text=' + remindText(n, r);
-      return '<div class="pt-row"><div class="pt-num">' + ar(n) + '</div><div class="info"><b>' + esc(r.name) + '</b>' + (r.age !== undefined ? ' · ' + ar(r.age) + ' سنة' : '') + '<br>' + esc(r.phone) + ' · ' + esc(TYPE_LABELS[r.type] || r.type) + (PRICES[r.type] ? ' · ' + ar(PRICES[r.type]) + ' جنيه' : '') +
+      return '<div class="pt-row"><div class="pt-num">' + ar(n) + '</div><div class="info"><b>' + esc(r.name) + '</b>' + (r.age !== undefined ? ' · ' + ar(r.age) + ' سنة' : '') + '<br>' + esc(r.phone) + ' · ' + esc(TYPE_LABELS[r.type] || r.type) + (priceOf(aClinic, r.type) ? ' · ' + ar(priceOf(aClinic, r.type)) + ' جنيه' : '') +
+        (isUnconfirmed(r) ? '<br><b style="color:#A9463B">⚠️ غير مؤكد — بانتظار رسالة المريض على واتساب</b>' : '') +
         (r.prepaid ? '<br><b style="color:#B25E00">💳 اختار الدفع بإنستاباي</b>' : '') + '</div>' +
         '<a class="pt-btn" target="_blank" rel="noopener" style="border-color:#1F7A5C;color:#1F7A5C" data-notify="' + n + '" href="https://wa.me/' + waNumber(r.phone) + '?text=' + confirmText(n, r) + '">' + (r.notified ? '✅ أُرسل التأكيد' : '✅ تأكيد للمريض') + '</a>' +
         '<a class="pt-btn" target="_blank" rel="noopener" href="' + wa + '">تذكير</a>' +
-        '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button></div>';
+        '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button>' +
+        '<button type="button" class="pt-btn del" data-block="' + n + '" title="منع هذا الرقم من الحجز مستقبلاً">حظر</button></div>';
     }).join('');
     var total = CLINICS[aClinic].cap * 2;
     function sheetRows(){
@@ -566,6 +599,36 @@
       ns.forEach(function(n, i){
         var r = data[n] || {};
         setTimeout(function(){ window.open('https://wa.me/' + waNumber(r.phone) + '?text=' + remindText(n, r), '_blank'); }, i * 700);
+      });
+    });
+    var pu = $('pt-a-purge-unc');
+    if (pu) pu.addEventListener('click', async function(){
+      if (!window.confirm('سيتم إلغاء ' + uncList.length + ' حجز غير مؤكد وإتاحة أرقامها. متابعة؟')) return;
+      var cnt = 0;
+      for (var i = 0; i < uncList.length; i++){
+        var n = uncList[i], r = data[n] || {};
+        try {
+          await dbDelete('patients/' + aClinic + '/' + aDate + '/' + n);
+          await dbDelete('ptaken/' + aClinic + '/' + aDate + '/' + n).catch(function(){});
+          if (r.phone) await dbDelete('ptaken/' + aClinic + '/' + aDate + '/' + await phoneMarker(r.phone)).catch(function(){});
+          cnt++;
+        } catch(e){}
+      }
+      window.alert('تم إلغاء ' + cnt + ' حجز غير مؤكد.');
+      renderAdmin();
+    });
+    box.querySelectorAll('[data-block]').forEach(function(b){
+      b.addEventListener('click', async function(){
+        var n = b.getAttribute('data-block'), r = data[n] || {};
+        if (!r.phone) return;
+        if (!window.confirm('حظر الرقم ' + r.phone + ' (' + (r.name || '') + ') من الحجز مستقبلاً؟')) return;
+        try {
+          var m = await phoneMarker(r.phone);
+          await dbSet('pblocked/' + m, true);
+          await dbSet('pblockedinfo/' + m, {name: r.name || '', phone: r.phone, at: new Date().toISOString()});
+          window.alert('تم حظر الرقم. يمكنك أيضاً إلغاء هذا الحجز بزر "حذف".');
+          renderBlocked();
+        } catch(e){ window.alert('تعذر الحظر. تأكد من إضافة قواعد الحظر في Firebase.'); }
       });
     });
     box.querySelectorAll('[data-notify]').forEach(function(a){
