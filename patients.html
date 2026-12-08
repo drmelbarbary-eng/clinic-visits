@@ -410,8 +410,7 @@
         (r.prepaid ? '<br><b style="color:#B25E00">💳 اختار الدفع بإنستاباي</b>' : '') + '</div>' +
         '<a class="pt-btn" target="_blank" rel="noopener" style="border-color:#1F7A5C;color:#1F7A5C" data-notify="' + n + '" href="https://wa.me/' + waNumber(r.phone) + '?text=' + confirmText(n, r) + '">' + (r.notified ? '✅ أُرسل التأكيد' : '✅ تأكيد للمريض') + '</a>' +
         '<a class="pt-btn" target="_blank" rel="noopener" href="' + wa + '">تذكير</a>' +
-        '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button>' +
-        '<button type="button" class="pt-btn del" data-delall="' + n + '" title="حذف كل الحجوزات القادمة بهذا الرقم">حذف كل حجوزاته</button></div>';
+        '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button></div>';
     }).join('');
     var total = CLINICS[aClinic].cap * 2;
     function sheetRows(){
@@ -462,26 +461,6 @@
       ns.forEach(function(n, i){
         var r = data[n] || {};
         setTimeout(function(){ window.open('https://wa.me/' + waNumber(r.phone) + '?text=' + remindText(n, r), '_blank'); }, i * 700);
-      });
-    });
-    box.querySelectorAll('[data-delall]').forEach(function(b){
-      b.addEventListener('click', async function(){
-        var r = data[b.getAttribute('data-delall')] || {};
-        if (!r.phone) return;
-        if (!window.confirm('حذف كل الحجوزات القادمة بالرقم ' + r.phone + '؟')) return;
-        try {
-          var marker = await phoneMarker(r.phone), byD = takenByDate[aClinic] || {}, cnt = 0;
-          var ds = Object.keys(byD).filter(function(d){ return d >= addDays(cairoNow().iso, -1) && typeof byD[d][marker] === 'number'; });
-          for (var i = 0; i < ds.length; i++){
-            var d = ds[i], num = byD[d][marker];
-            await dbDelete('patients/' + aClinic + '/' + d + '/' + num).catch(function(){});
-            await dbDelete('ptaken/' + aClinic + '/' + d + '/' + num).catch(function(){});
-            await dbDelete('ptaken/' + aClinic + '/' + d + '/' + marker).catch(function(){});
-            cnt++;
-          }
-          window.alert('تم حذف ' + cnt + ' حجز.');
-          renderAdmin();
-        } catch(e){ window.alert('تعذر الحذف.'); }
       });
     });
     box.querySelectorAll('[data-notify]').forEach(function(a){
