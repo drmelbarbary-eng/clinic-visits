@@ -86,10 +86,14 @@
       </div>
       <div class="pt-pay" id="pt-pay">
         <div class="pt-pay-h">💳 الدفع (اختياري)</div>
-        <div id="pt-pay-amt" class="pt-pay-amt"></div>
-        <div class="pt-small">يمكنك الدفع عند الحضور، أو مسبقاً عبر إنستاباي على الرقم <b dir="ltr" id="pt-pay-num"></b>
-          <button type="button" class="pt-btn" id="pt-pay-copy" style="margin-right:6px">نسخ الرقم</button></div>
-        <label class="pt-pay-chk"><input type="checkbox" id="pt-prepaid"> سأدفع مسبقاً عبر إنستاباي وأرسل لقطة الشاشة على واتساب العيادة</label>
+        <label class="pt-pay-chk" style="margin-top:4px"><input type="checkbox" id="pt-prepaid"> أرغب في الدفع مسبقاً عبر إنستاباي</label>
+        <div id="pt-pay-detail" style="display:none;margin-top:10px">
+          <div id="pt-pay-amt" class="pt-pay-amt"></div>
+          <div class="pt-small">حوّل المبلغ عبر إنستاباي على الرقم <b dir="ltr" id="pt-pay-num"></b>
+            <button type="button" class="pt-btn" id="pt-pay-copy" style="margin-right:6px">نسخ الرقم</button></div>
+          <div class="pt-small" style="margin-top:4px">وأرسل لقطة الشاشة على واتساب العيادة بعد الحجز.</div>
+        </div>
+        <div class="pt-small" id="pt-pay-none">يمكنك الدفع عند الحضور.</div>
       </div>
       <button class="pt-submit" id="pt-submit" type="button">احجز رقم دور</button>
       <div class="pt-msg" id="pt-msg"></div>
@@ -315,15 +319,17 @@
       t.innerHTML = '<p class="pt-small">تم تأكيد حجزك</p><div class="big">' + ar(got) + '</div><p>رقم دورك</p>' +
         '<p><b>' + CLINICS[clinic].label + '</b><br>' + dayLabel(dateIso) + '<br>مواعيد العيادة: ' + cfg.txt + '</p>' +
         '<p class="pt-small" style="color:#8a1f1f;font-weight:700">في حالة عدم التواجد داخل العيادة أثناء دورك، يُعدّ الحجز لاغياً تماماً.<br>الأرقام الزوجية مخصصة للحالات التي تحضر مباشرة.</p><p class="pt-small">برجاء الحضور في مواعيد العيادة، ويمكنك الاحتفاظ بصورة من هذه الشاشة.<br>لو تغيّرت ظروفك، يمكنك إلغاء الحجز بسهولة من أسفل الصفحة.<br>للاستفسار: ' + CLINICS[clinic].phone + '</p>';
-      var waMsg = encodeURIComponent('حجز جديد بعيادة طنطا\n' + 'الاسم: ' + name + '\n' + 'السن: ' + age + '\n' + 'رقم الموبايل: 0' + normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, '') + '\n' + 'نوع الحجز: ' + (TYPE_LABELS[type] || type) + '\n' + 'المبلغ: ' + ar(PRICES[type] || 0) + ' جنيه\n' +
+      var waMsg = encodeURIComponent('حجز جديد بعيادة طنطا\n' + 'الاسم: ' + name + '\n' + 'السن: ' + age + '\n' + 'رقم الموبايل: 0' + normalizePhone(phone).replace(/^20(?=1[0125]\d{8}$)/, '') + '\n' + 'نوع الحجز: ' + (TYPE_LABELS[type] || type) + '\n' + ($('pt-prepaid').checked ? 'المبلغ: ' + ar(PRICES[type] || 0) + ' جنيه\n' : '') +
         'اليوم: ' + dayLabel(dateIso) + '\n' + 'رقم الدور: ' + got +
         ($('pt-prepaid').checked ? '\nالدفع: إنستاباي على ' + INSTAPAY + ' (مرفق لقطة الشاشة)' : '\nالدفع: عند الحضور'));
-      t.innerHTML += '<p class="pt-small">المبلغ: <b>' + ar(PRICES[type] || 0) + ' جنيه</b> — ' + ($('pt-prepaid').checked ? 'إنستاباي على <b dir="ltr">' + INSTAPAY + '</b>، أرسل لقطة الشاشة على واتساب العيادة.' : 'الدفع عند الحضور، أو مسبقاً عبر إنستاباي على <b dir="ltr">' + INSTAPAY + '</b>.') + '</p>';
+      t.innerHTML += $('pt-prepaid').checked
+        ? '<p class="pt-small">المبلغ: <b>' + ar(PRICES[type] || 0) + ' جنيه</b> — إنستاباي على <b dir="ltr">' + INSTAPAY + '</b>، أرسل لقطة الشاشة على واتساب العيادة.</p>'
+        : '<p class="pt-small">الدفع عند الحضور.</p>';
       t.innerHTML += '<div style="margin-top:12px"><a class="pt-btn" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:#1F7A5C;color:#fff;border-color:#1F7A5C" href="https://wa.me/' + waNumber(CLINICS[clinic].phone) + '?text=' + waMsg + '">📲 أرسل حجزك إلى واتساب العيادة</a>' +
         '<div class="pt-small" style="margin-top:6px">اضغط الزر وأرسل الرسالة ليصل حجزك إلى العيادة.</div></div>';
       t.style.display = 'block';
       t.scrollIntoView({behavior:'smooth', block:'center'});
-      $('pt-name').value = ''; $('pt-age').value = ''; $('pt-phone').value = ''; $('pt-prepaid').checked = false;
+      $('pt-name').value = ''; $('pt-age').value = ''; $('pt-phone').value = ''; $('pt-prepaid').checked = false; togglePay();
       dateIso = null;
     } catch(e){
       showMsg('تعذر الاتصال بالخادم، برجاء المحاولة مرة أخرى.');
@@ -560,10 +566,16 @@
 
   // ---- الأسعار والدفع الاختياري ----
   $('pt-type').innerHTML = Object.keys(PRICES).map(function(k){
-    return '<option value="' + k + '">' + TYPE_LABELS[k] + ' — ' + ar(PRICES[k]) + ' جنيه</option>';
+    return '<option value="' + k + '">' + TYPE_LABELS[k] + '</option>';
   }).join('');
   function updatePay(){ $('pt-pay-amt').textContent = 'المبلغ: ' + ar(PRICES[$('pt-type').value]) + ' جنيه'; }
+  function togglePay(){
+    var on = $('pt-prepaid').checked;
+    $('pt-pay-detail').style.display = on ? 'block' : 'none';
+    $('pt-pay-none').style.display = on ? 'none' : 'block';
+  }
   $('pt-type').addEventListener('change', updatePay); updatePay();
+  $('pt-prepaid').addEventListener('change', togglePay); togglePay();
   $('pt-pay-num').textContent = INSTAPAY;
   $('pt-pay-copy').addEventListener('click', function(){
     var b = $('pt-pay-copy');
