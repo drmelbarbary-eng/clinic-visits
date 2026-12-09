@@ -563,26 +563,34 @@
       }).join('');
       var dl = dayLabel(aDate), sp = dl.indexOf(' ');
       var heading = 'حالات اليوم ' + dl.slice(0, sp) + ' الموافق ' + dl.slice(sp + 1) + ' ' + ar(aDate.slice(0, 4));
-      var logo = new URL('doctor-card.jpg', window.location.href).href;
+      var logo = '';
       try {
         var im = document.querySelector('.pt-card-img');
         if (im && im.naturalWidth){
-          // شريط بعرض الصفحة: الاسم واللقب فقط من الكارت
-          var sx = im.naturalWidth * 0.12, sy = im.naturalHeight * 0.095, sw = im.naturalWidth * 0.76, sh = im.naturalHeight * 0.41;
-          var cv = document.createElement('canvas'); cv.width = Math.round(sw); cv.height = Math.round(sh);
-          cv.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
-          logo = cv.toDataURL('image/jpeg', 0.9);
+          // شريط قصير بعرض الصفحة: الاسم واللقب فقط (أبيض على الأزرق) حتى تبقى القائمة في صفحة واحدة
+          var sy = im.naturalHeight * 0.125, sh = im.naturalHeight * 0.49;
+          var cw = 1500, ch = 250, dh = ch, dw = im.naturalWidth * dh / sh, dx = (cw - dw) / 2;
+          var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          var cx = cv.getContext('2d');
+          var tmp = document.createElement('canvas'); tmp.width = im.naturalWidth; tmp.height = Math.round(sh);
+          var tx = tmp.getContext('2d'); tx.drawImage(im, 0, sy, im.naturalWidth, sh, 0, 0, tmp.width, tmp.height);
+          var L = tx.getImageData(0, 0, 4, tmp.height), R = tx.getImageData(tmp.width - 4, 0, 4, tmp.height);
+          function avg(d){ var r = 0, g = 0, b = 0, n = d.data.length / 4; for (var i = 0; i < d.data.length; i += 4){ r += d.data[i]; g += d.data[i+1]; b += d.data[i+2]; } return 'rgb(' + Math.round(r/n) + ',' + Math.round(g/n) + ',' + Math.round(b/n) + ')'; }
+          var gr = cx.createLinearGradient(0, 0, cw, 0); gr.addColorStop(0, avg(L)); gr.addColorStop(1, avg(R));
+          cx.fillStyle = gr; cx.fillRect(0, 0, cw, ch);
+          cx.drawImage(tmp, 0, 0, tmp.width, tmp.height, dx, 0, dw, dh);
+          logo = cv.toDataURL('image/jpeg', 0.92);
         }
       } catch(e){}
       var w = window.open('', '_blank');
       if (!w){ window.alert('اسمح بالنوافذ المنبثقة ثم أعد المحاولة.'); return; }
       w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + heading + '</title><style>' +
-        '@page{size:A4 portrait;margin:10mm}html{background:#ddd}body{font-family:Cairo,Tahoma,Arial,sans-serif;width:210mm;min-height:297mm;box-sizing:border-box;margin:0 auto;padding:10mm;background:#fff;color:#000}@media print{html{background:#fff}body{width:auto;min-height:0;padding:0}}h1{font-size:20px;margin:0 0 4px}p{margin:0 0 10px;font-size:14px}' +
-        'table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #444;padding:6px 8px;text-align:right}th{background:#eee}' +
-        'td.n{width:38px;text-align:center;font-weight:700}td.c{text-align:center}tr{height:8.2mm}@media print{button{display:none}}</style></head><body>' +
-        '<div style="text-align:center"><img src="' + logo + '" style="width:100%;display:block"></div>' +
+        '@page{size:A4 portrait;margin:8mm}html{background:#ddd}body{font-family:Cairo,Tahoma,Arial,sans-serif;width:210mm;min-height:297mm;box-sizing:border-box;margin:0 auto;padding:10mm;background:#fff;color:#000}@media print{html{background:#fff}body{width:auto;min-height:0;padding:0}tr,td,th{page-break-inside:avoid}}h1{font-size:19px;margin:0 0 2px}p{margin:0 0 6px;font-size:13px}' +
+        'table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}th,td{border:1px solid #444;padding:3px 6px;text-align:right;overflow:hidden}th{background:#eee}' +
+        'td.n{text-align:center;font-weight:700}td.c{text-align:center}tr{height:8mm}@media print{button{display:none}}</style></head><body>' +
+        (logo ? '<div style="text-align:center"><img src="' + logo + '" style="width:100%;display:block"></div>' : '') +
         '<h1 style="text-align:center;margin:8px 0 2px">' + esc(heading) + '</h1><p style="text-align:center">' + esc(CLINICS[aClinic].label) + ' · الأرقام الفردية: حجز مسبق · الأرقام الزوجية: حضور مباشر</p>' +
-        '<table><thead><tr><th>م</th><th>الاسم</th><th>السن</th><th>الموبايل</th><th>النوع</th><th>الدفع</th><th>ملاحظات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<table><colgroup><col style="width:9mm"><col style="width:62mm"><col style="width:12mm"><col style="width:30mm"><col style="width:14mm"><col style="width:17mm"><col></colgroup><thead><tr><th>م</th><th>الاسم</th><th>السن</th><th>الموبايل</th><th>النوع</th><th>الدفع</th><th>ملاحظات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         '<p style="margin-top:12px"><button onclick="window.print()">طباعة</button></p></body></html>');
       w.document.close();
     });
