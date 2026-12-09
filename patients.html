@@ -579,6 +579,15 @@
           var gr = cx.createLinearGradient(0, 0, cw, 0); gr.addColorStop(0, avg(L)); gr.addColorStop(1, avg(R));
           cx.fillStyle = gr; cx.fillRect(0, 0, cw, ch);
           cx.drawImage(tmp, 0, 0, tmp.width, tmp.height, dx, 0, dw, dh);
+          // تغميق الخلفية الزرقاء للطباعة مع إبقاء الاسم أبيض
+          var id = cx.getImageData(0, 0, cw, ch), px = id.data;
+          for (var q = 0; q < px.length; q += 4){
+            var mn = Math.min(px[q], px[q+1], px[q+2]), t = Math.max(0, Math.min(1, (mn - 150) / 80));
+            px[q]   = px[q]   * 0.62 * (1 - t) + 255 * t;
+            px[q+1] = px[q+1] * 0.62 * (1 - t) + 255 * t;
+            px[q+2] = px[q+2] * 0.62 * (1 - t) + 255 * t;
+          }
+          cx.putImageData(id, 0, 0);
           logo = cv.toDataURL('image/jpeg', 0.92);
         }
       } catch(e){}
@@ -587,7 +596,7 @@
       w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + heading + '</title><style>' +
         '@page{size:A4 portrait;margin:8mm}html{background:#ddd}body{font-family:Cairo,Tahoma,Arial,sans-serif;width:210mm;min-height:297mm;box-sizing:border-box;margin:0 auto;padding:10mm;background:#fff;color:#000}@media print{html{background:#fff}body{width:auto;min-height:0;padding:0}tr,td,th{page-break-inside:avoid}}h1{font-size:19px;margin:0 0 2px}p{margin:0 0 6px;font-size:13px}' +
         'table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}th,td{border:1px solid #444;padding:3px 6px;text-align:right;overflow:hidden}th{background:#eee}' +
-        'td.n{text-align:center;font-weight:700}td.c{text-align:center}tr{height:8mm}@media print{button{display:none}}</style></head><body>' +
+        'td.n{text-align:center;font-weight:700}td.c{text-align:center}tr{height:10.6mm}@media print{button{display:none}}</style></head><body>' +
         (logo ? '<div style="text-align:center"><img src="' + logo + '" style="width:100%;display:block"></div>' : '') +
         '<h1 style="text-align:center;margin:8px 0 2px">' + esc(heading) + '</h1><p style="text-align:center">' + esc(CLINICS[aClinic].label) + ' · الأرقام الفردية: حجز مسبق · الأرقام الزوجية: حضور مباشر</p>' +
         '<table><colgroup><col style="width:9mm"><col style="width:62mm"><col style="width:12mm"><col style="width:30mm"><col style="width:14mm"><col style="width:17mm"><col></colgroup><thead><tr><th>م</th><th>الاسم</th><th>السن</th><th>الموبايل</th><th>النوع</th><th>الدفع</th><th>ملاحظات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
