@@ -259,6 +259,7 @@
   var LOCKED = null;
   try { var q = new URLSearchParams(window.location.search).get('clinic'); if (q && CLINICS[q]) LOCKED = q; } catch(e){}
   var TYPE_LABELS = {'كشف': 'كشف', 'إعادة': 'إعادة', 'كشف مع إيكو': 'كشف مع إيكو', 'إيكو فقط': 'إيكو على القلب فقط', 'رسم قلب فقط': 'رسم قلب فقط'};
+  var BOOK_CUTOFF_MIN = 18 * 60;  // آخر موعد للحجز في نفس اليوم: السادسة مساءً (بتوقيت القاهرة)
   var DAYS_AHEAD = 21;
   var DAY_NAMES = {0:'الأحد',1:'الاثنين',2:'الثلاثاء',3:'الأربعاء',4:'الخميس',5:'الجمعة',6:'السبت'};
   var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -355,7 +356,7 @@
       var iso = addDays(now.iso, i), dow = dateFromIso(iso).getUTCDay(), cfg = c.days[dow];
       if (!cfg) continue;
       var used = countFor(clinic, iso), full = used >= c.cap;
-      var closed = (iso === now.iso && now.min >= cfg.start * 60);
+      var closed = (iso === now.iso && now.min >= BOOK_CUTOFF_MIN);
       var cls = 'pt-day' + (iso === dateIso ? ' on' : '') + (full ? ' full' : '') + (closed ? ' closed' : '');
       var status = closed ? 'انتهى الحجز لليوم' : (full ? 'مكتمل' : 'متاح ' + ar(c.cap - used) + ' من ' + ar(c.cap));
       html += '<button type="button" class="' + cls + '" data-d="' + iso + '"' + ((full || closed) ? ' data-off="1"' : '') + '><b>' + dayLabel(iso) + '</b><span>' + cfg.txt + '</span><span>' + status + '</span></button>';
@@ -395,7 +396,7 @@
     if (!(age >= 0 && age <= 120)){ showMsg('من فضلك اكتب السن بالأرقام.'); return; }
     if (!validPhone(phone)){ showMsg('من فضلك اكتب رقم موبايل صحيحاً (01xxxxxxxxx).'); return; }
     var now = cairoNow(), cfg = CLINICS[clinic].days[dateIso && dateFromIso(dateIso).getUTCDay()];
-    if (!cfg || dateIso < now.iso || (dateIso === now.iso && now.min >= cfg.start * 60)){ showMsg('هذا اليوم لم يعد متاحاً للحجز، اختر يوماً آخر.'); return; }
+    if (!cfg || dateIso < now.iso || (dateIso === now.iso && now.min >= BOOK_CUTOFF_MIN)){ showMsg('هذا اليوم لم يعد متاحاً للحجز، اختر يوماً آخر.'); return; }
     var btn = $('pt-submit'); btn.disabled = true; showMsg('');
     try {
       var day = (await dbGet('ptaken/' + clinic + '/' + dateIso)) || {};
