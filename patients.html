@@ -403,7 +403,9 @@
       var marker = await phoneMarker(phone);
       var blocked = null;
       try { blocked = await dbGet('pblocked/' + marker); } catch(e){ blocked = null; }
-      if (blocked){ showMsg('عذراً، لا يمكن إتمام الحجز بهذا الرقم. برجاء التواصل مع العيادة هاتفياً.'); btn.disabled = false; return; }
+      if (typeof blocked === 'number'){
+        if (blocked > Date.now()){ showMsg('لا توجد مواعيد متاحة خلال هذا الأسبوع.'); btn.disabled = false; return; }
+      } else if (blocked){ showMsg('عذراً، لا يمكن إتمام الحجز بهذا الرقم. برجاء التواصل مع العيادة هاتفياً.'); btn.disabled = false; return; }
       if (day[marker]){ showMsg('لديك حجز بالفعل في هذا اليوم بنفس الرقم.'); btn.disabled = false; return; }
       await loadTaken();
       var upcoming = 0, byD = takenByDate[clinic] || {};
@@ -502,7 +504,7 @@
       if (!ks.length){ box.innerHTML = '<p class="pt-small">لا توجد أرقام محظورة.</p>'; return; }
       box.innerHTML = ks.map(function(k){
         var x = info[k] || {};
-        return '<div class="pt-row"><div class="info"><b>' + esc(x.name || '') + '</b><br>' + esc(x.phone || '') + '</div><button type="button" class="pt-btn" data-unblock="' + esc(k) + '">رفع الحظر</button></div>';
+        return '<div class="pt-row"><div class="info"><b>' + esc(x.name || '') + '</b><br>' + esc(x.phone || '') + (x.until ? '<br><span class="pt-small">محظور أسبوعاً حتى ' + dayLabel(new Date(x.until + 2 * 3600 * 1000).toISOString().slice(0, 10)) + (x.until < Date.now() ? ' (انتهى)' : '') + '</span>' : '') + '</div><button type="button" class="pt-btn" data-unblock="' + esc(k) + '">رفع الحظر</button></div>';
       }).join('');
       box.querySelectorAll('[data-unblock]').forEach(function(b){
         b.addEventListener('click', async function(){
@@ -549,6 +551,7 @@
         '<a class="pt-btn" target="_blank" rel="noopener" style="border-color:#1F7A5C;color:#1F7A5C" data-notify="' + n + '" href="https://wa.me/' + waNumber(r.phone) + '?text=' + confirmText(n, r) + '">' + (r.notified ? '✅ أُرسل التأكيد' : '✅ تأكيد للمريض') + '</a>' +
         '<a class="pt-btn" target="_blank" rel="noopener" href="' + wa + '">تذكير</a>' +
         '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button>' +
+        '<button type="button" class="pt-btn del" data-noshow="' + n + '" title="لم يحضر: منعه من الحجز لمدة أسبوع">🚫 غياب (حظر أسبوع)</button>' +
         '<button type="button" class="pt-btn del" data-block="' + n + '" title="منع هذا الرقم من الحجز مستقبلاً">حظر</button></div>';
     }).join('');
     var total = CLINICS[aClinic].cap * 2;
@@ -634,6 +637,20 @@
       }
       window.alert('تم إلغاء ' + cnt + ' حجز غير مؤكد.');
       renderAdmin();
+    });
+    box.querySelectorAll('[data-noshow]').forEach(function(b){
+      b.addEventListener('click', async function(){
+        var n = b.getAttribute('data-noshow'), r = data[n] || {};
+        if (!r.phone) return;
+        if (!window.confirm('تسجيل غياب ' + (r.name || r.phone) + ' ومنعه من الحجز لمدة أسبوع؟ ستظهر له رسالة: لا توجد مواعيد متاحة خلال هذا الأسبوع.')) return;
+        try {
+          var m = await phoneMarker(r.phone), until = Date.now() + 7 * 24 * 3600 * 1000;
+          await dbSet('pblocked/' + m, until);
+          await dbSet('pblockedinfo/' + m, {name: r.name || '', phone: r.phone, until: until, at: new Date().toISOString()});
+          window.alert('تم منع الرقم من الحجز لمدة أسبوع.');
+          renderBlocked();
+        } catch(e){ window.alert('تعذر الحظر. تأكد من إضافة قواعد الحظر في Firebase.'); }
+      });
     });
     box.querySelectorAll('[data-block]').forEach(function(b){
       b.addEventListener('click', async function(){
