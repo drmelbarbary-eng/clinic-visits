@@ -533,6 +533,9 @@
         'في حالة عدم التواجد داخل العيادة أثناء دوركم يُعدّ الحجز لاغياً تماماً.\n' +
         'للإلغاء برجاء استخدام رابط الحجز قبل بدء الكشف.');
     }
+    function wishText(r){
+      return encodeURIComponent('السيد/ ' + (r.name || '') + '\n' + 'نشكركم على ثقتكم، ونتمنى لكم الشفاء العاجل وموفور الصحة والعافية 💐\n' + 'أ.د/ محمد البربري');
+    }
     function confirmText(n, r){
       var cfg = CLINICS[aClinic].days[dateFromIso(aDate).getUTCDay()] || {txt: ''};
       return encodeURIComponent('السيد/ ' + (r.name || '') + '\n' + 'تم تأكيد حجزكم في ' + CLINICS[aClinic].label + '\n' +
@@ -551,7 +554,8 @@
         '<a class="pt-btn" target="_blank" rel="noopener" style="border-color:#1F7A5C;color:#1F7A5C" data-notify="' + n + '" href="https://wa.me/' + waNumber(r.phone) + '?text=' + confirmText(n, r) + '">' + (r.notified ? '✅ أُرسل التأكيد' : '✅ تأكيد للمريض') + '</a>' +
         '<a class="pt-btn" target="_blank" rel="noopener" href="' + wa + '">تذكير</a>' +
         '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button>' +
-        '<button type="button" class="pt-btn del" data-noshow="' + n + '" title="لم يحضر: منعه من الحجز لمدة أسبوع">🚫 غياب (حظر أسبوع)</button></div>';
+        '<button type="button" class="pt-btn del" data-noshow="' + n + '" title="لم يحضر: منعه من الحجز لمدة أسبوع">🚫 غياب (حظر أسبوع)</button>' +
+        '<a class="pt-btn" target="_blank" rel="noopener" style="border-color:#1F7A5C;color:#1F7A5C" title="لمن حضر فعلاً" href="https://wa.me/' + waNumber(r.phone) + '?text=' + wishText(r) + '">💐 تمنيات بالشفاء</a></div>';
     }).join('');
     var total = CLINICS[aClinic].cap * 2;
     function sheetRows(){
