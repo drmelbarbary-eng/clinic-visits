@@ -551,8 +551,7 @@
         '<a class="pt-btn" target="_blank" rel="noopener" style="border-color:#1F7A5C;color:#1F7A5C" data-notify="' + n + '" href="https://wa.me/' + waNumber(r.phone) + '?text=' + confirmText(n, r) + '">' + (r.notified ? '✅ أُرسل التأكيد' : '✅ تأكيد للمريض') + '</a>' +
         '<a class="pt-btn" target="_blank" rel="noopener" href="' + wa + '">تذكير</a>' +
         '<button type="button" class="pt-btn del" data-del="' + n + '">حذف</button>' +
-        '<button type="button" class="pt-btn del" data-noshow="' + n + '" title="لم يحضر: منعه من الحجز لمدة أسبوع">🚫 غياب (حظر أسبوع)</button>' +
-        '<button type="button" class="pt-btn del" data-block="' + n + '" title="منع هذا الرقم من الحجز مستقبلاً">حظر</button></div>';
+        '<button type="button" class="pt-btn del" data-noshow="' + n + '" title="لم يحضر: منعه من الحجز لمدة أسبوع">🚫 غياب (حظر أسبوع)</button></div>';
     }).join('');
     var total = CLINICS[aClinic].cap * 2;
     function sheetRows(){
