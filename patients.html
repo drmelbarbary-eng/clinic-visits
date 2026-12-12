@@ -544,7 +544,7 @@
         'في حالة عدم التواجد داخل العيادة أثناء دوركم يُعدّ الحجز لاغياً تماماً.\n' + 'أ.د/ محمد البربري');
     }
     var uncList = ns.filter(function(n){ return isUnconfirmed(data[n]); });
-    var bulk = '<div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pt-btn" id="pt-a-sheet">🖨️ كشف اليوم (طباعة)</button><button type="button" class="pt-btn" id="pt-a-sheet-wa">📋 إرسال الكشف واتساب</button><button type="button" class="pt-btn" id="pt-a-remind-all">إرسال تذكير لكل حجوزات اليوم</button>' + (uncList.length ? '<button type="button" class="pt-btn del" id="pt-a-purge-unc">إلغاء غير المؤكد (' + ar(uncList.length) + ')</button>' : '') + '</div>';
+    var bulk = '<div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pt-btn" id="pt-a-sheet">🖨️ كشف اليوم (طباعة)</button><button type="button" class="pt-btn" id="pt-a-sheet-wa">📋 إرسال الكشف لمدام منى (واتساب)</button><button type="button" class="pt-btn" id="pt-a-remind-all">إرسال تذكير لكل حجوزات اليوم</button>' + (uncList.length ? '<button type="button" class="pt-btn del" id="pt-a-purge-unc">إلغاء غير المؤكد (' + ar(uncList.length) + ')</button>' : '') + '</div>';
     box.innerHTML = bulk + ns.map(function(n){
       var r = data[n] || {};
       var wa = 'https://wa.me/' + waNumber(r.phone) + '?text=' + remindText(n, r);
@@ -611,12 +611,18 @@
       w.document.close();
     });
     $('pt-a-sheet-wa').addEventListener('click', function(){
+      // رقم السكرتيرة (مدام منى) ثابت: يفتح الزر محادثتها مباشرة برسالة جاهزة، والإرسال يتم يدوياً من واتساب العيادة
+      var SECRETARY_WA = '201202923857';
       var lines = ['كشف ' + CLINICS[aClinic].label + ' — ' + dayLabel(aDate), ''];
+      var cnt = 0;
       sheetRows().forEach(function(x){
         var r = x.r;
-        lines.push(ar(x.n) + '- ' + (r ? r.name + (r.age !== undefined ? ' (' + ar(r.age) + ' سنة)' : '') + ' · 0' + String(r.phone).replace(/^20/, '') + ' · ' + (TYPE_LABELS[r.type] || r.type) + (r.prepaid ? ' · إنستاباي' : '') : ''));
+        if (!r || x.n % 2 !== 1) return;  // الأرقام الفردية (الحجز المسبق) فقط، ويُتخطى الرقم الفارغ
+        cnt++;
+        lines.push(ar(x.n) + '- ' + r.name + (r.age !== undefined ? ' (' + ar(r.age) + ' سنة)' : '') + ' · 0' + String(r.phone).replace(/^20/, '') + ' · ' + (TYPE_LABELS[r.type] || r.type) + (r.prepaid ? ' · إنستاباي' : ''));
       });
-      window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+      if (!cnt){ window.alert('لا توجد حجوزات بأرقام فردية في هذا اليوم.'); return; }
+      window.open('https://wa.me/' + SECRETARY_WA + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
     });
     $('pt-a-remind-all').addEventListener('click', function(){
       if (!window.confirm('سيتم فتح واتساب لكل مريض (' + ns.length + ' رسالة). تأكد من السماح بالنوافذ المنبثقة. متابعة؟')) return;
