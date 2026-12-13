@@ -549,7 +549,7 @@
     var data;
     try { data = (await dbGet('patients/' + aClinic + '/' + aDate)) || {}; }
     catch(e){ box.innerHTML = '<p class="pt-msg err">تعذر قراءة الحجوزات (تحقق من قواعد قاعدة البيانات).</p>'; return; }
-    var ns = Object.keys(data).sort(function(a,b){ return a - b; });
+    var ns = Object.keys(data).filter(function(k){ return /^\d+$/.test(k) && k % 2 === 1; }).sort(function(a,b){ return a - b; });  // الأرقام الفردية فقط (الحجز المسبق)
     if (!ns.length){ box.innerHTML = '<p class="pt-small">لا توجد حجوزات.</p>'; return; }
     function remindText(n, r){
       var cfg = CLINICS[aClinic].days[dateFromIso(aDate).getUTCDay()] || {txt: ''};
