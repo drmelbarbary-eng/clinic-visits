@@ -216,6 +216,9 @@
         <div id="pt-a-list" style="margin-top:12px"></div>
         <div class="pt-title" style="font-size:18px;margin-top:22px">الأرقام المحظورة</div>
         <div id="pt-a-blocked"></div>
+        <div class="pt-title" style="font-size:18px;margin-top:22px">🗑️ سلة المحذوفات</div>
+        <p class="pt-small" style="margin:0 0 6px">آخر الحجوزات المحذوفة، ويمكن استرجاعها إلى نفس اليوم ونفس رقم الدور إن كان لا يزال شاغراً.</p>
+        <div id="pt-a-trash"></div>
         <button class="pt-btn" id="pt-logout" type="button" style="margin-top:16px">تسجيل الخروج</button>
       </div>
     </div>
@@ -519,6 +522,50 @@
     });
     renderAdminList();
     renderBlocked();
+    renderTrash();
+  }
+
+  // ---- سلة المحذوفات ----
+  async function trashSave(c, d, n, r){
+    await dbSet('pdeleted/' + c + '_' + d + '_' + n + '_' + Date.now(), {c: c, d: d, n: Number(n), r: r || {}, at: Date.now()});
+  }
+  async function renderTrash(){
+    var box = $('pt-a-trash');
+    if (!box) return;
+    try {
+      var all = (await dbGet('pdeleted')) || {};
+      var ks = Object.keys(all).sort(function(a, b){ return (all[b].at || 0) - (all[a].at || 0); }).slice(0, 40);
+      if (!ks.length){ box.innerHTML = '<p class="pt-small">السلة فارغة.</p>'; return; }
+      box.innerHTML = ks.map(function(k){
+        var x = all[k] || {}, r = x.r || {};
+        var cl = (CLINICS[x.c] || {}).label || x.c;
+        return '<div class="pt-row admin"><div class="pt-num" style="background:#8a8f94">' + ar(x.n) + '</div><div class="info"><b>' + esc(r.name || '') + '</b>' + (r.age !== undefined ? ' · ' + ar(r.age) + ' سنة' : '') + '<br>' + esc(cl) + ' · ' + dayLabel(x.d) + '<br>' + esc(r.phone || '') + ' · ' + esc(TYPE_LABELS[r.type] || r.type || '') +
+          '<br><span class="pt-small">حُذف ' + esc(new Date(x.at || 0).toLocaleString('ar-EG', {timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit'})) + '</span></div>' +
+          '<div class="pt-acts"><button type="button" class="pt-btn" style="border-color:#1F7A5C;color:#1F7A5C" data-restore="' + esc(k) + '">↩️ استرجاع</button><button type="button" class="pt-btn del" data-purge="' + esc(k) + '">حذف نهائي</button></div></div>';
+      }).join('');
+      box.querySelectorAll('[data-restore]').forEach(function(b){
+        b.addEventListener('click', async function(){
+          var k = b.getAttribute('data-restore'), x = all[k] || {}, r = x.r || {};
+          b.disabled = true;
+          try {
+            var cur = await dbGet('patients/' + x.c + '/' + x.d + '/' + x.n);
+            if (cur){ window.alert('رقم الدور ' + ar(x.n) + ' في هذا اليوم مشغول بحجز آخر، لا يمكن الاسترجاع إليه.'); b.disabled = false; return; }
+            await dbSet('patients/' + x.c + '/' + x.d + '/' + x.n, r);
+            await dbSet('ptaken/' + x.c + '/' + x.d + '/' + x.n, true).catch(function(){});
+            if (r.phone) await dbSet('ptaken/' + x.c + '/' + x.d + '/' + await phoneMarker(r.phone), Number(x.n)).catch(function(){});
+            await dbDelete('pdeleted/' + k);
+            window.alert('تم استرجاع الحجز: ' + (r.name || '') + ' — ' + dayLabel(x.d) + ' — رقم ' + ar(x.n));
+            aClinic = x.c; aDate = x.d; renderAdmin();
+          } catch(e){ window.alert('تعذر الاسترجاع.'); b.disabled = false; }
+        });
+      });
+      box.querySelectorAll('[data-purge]').forEach(function(b){
+        b.addEventListener('click', async function(){
+          if (!window.confirm('حذف نهائي من السلة؟ لا يمكن التراجع بعدها.')) return;
+          try { await dbDelete('pdeleted/' + b.getAttribute('data-purge')); renderTrash(); } catch(e){ window.alert('تعذر الحذف.'); }
+        });
+      });
+    } catch(e){ box.innerHTML = '<p class="pt-small">تعذر قراءة السلة (أضف قواعد pdeleted في Firebase).</p>'; }
   }
 
   async function renderBlocked(){
@@ -663,6 +710,7 @@
       for (var i = 0; i < uncList.length; i++){
         var n = uncList[i], r = data[n] || {};
         try {
+          await trashSave(aClinic, aDate, n, r).catch(function(){});
           await dbDelete('patients/' + aClinic + '/' + aDate + '/' + n);
           await dbDelete('ptaken/' + aClinic + '/' + aDate + '/' + n).catch(function(){});
           if (r.phone) await dbDelete('ptaken/' + aClinic + '/' + aDate + '/' + await phoneMarker(r.phone)).catch(function(){});
@@ -712,8 +760,10 @@
     box.querySelectorAll('[data-del]').forEach(function(b){
       b.addEventListener('click', async function(){
         var n = b.getAttribute('data-del'), r = data[n] || {};
-        if (!window.confirm('حذف حجز ' + (r.name || '') + '؟')) return;
+        if (!window.confirm('حذف حجز ' + (r.name || '') + '؟ ستجده في سلة المحذوفات ويمكنك استرجاعه.')) return;
         try {
+          try { await trashSave(aClinic, aDate, n, r); }
+          catch(e){ if (!window.confirm('تعذر حفظ نسخة في سلة المحذوفات. هل تريد الحذف النهائي بدون إمكانية الاسترجاع؟')) return; }
           await dbDelete('patients/' + aClinic + '/' + aDate + '/' + n);
           await dbDelete('ptaken/' + aClinic + '/' + aDate + '/' + n).catch(function(){});
           if (r.phone) await dbDelete('ptaken/' + aClinic + '/' + aDate + '/' + await phoneMarker(r.phone)).catch(function(){});
