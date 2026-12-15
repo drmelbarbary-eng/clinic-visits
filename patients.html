@@ -240,14 +240,14 @@
   // days: رقم اليوم (0 الأحد ... 6 السبت) => {txt: نص المواعيد، start: ساعة بدء الكشف بالساعات}
   var CLINICS = {
     tanta: {
-      label: 'عيادة طنطا', phone: '01123411992', cap: 10,
+      label: 'عيادة طنطا', phone: '01123411992', cap: 15,
       days: {
         6: {txt: '٤ – ٧ مساءً', start: 16}, 0: {txt: '٤ – ٧ مساءً', start: 16},
         2: {txt: '٤ – ٧ مساءً', start: 16}, 3: {txt: '٤ – ٧ مساءً', start: 16}
       }
     },
     mahalla: {
-      label: 'عيادة محلة مرحوم', phone: '01005743352', cap: 10,
+      label: 'عيادة محلة مرحوم', phone: '01005743352', cap: 15,
       prices: {'كشف': 320, 'إعادة': 160},
       days: {
         1: {txt: '٨ – ١٠ مساءً', start: 20}, 4: {txt: '٨ – ١٠ مساءً', start: 20}
@@ -255,13 +255,13 @@
     }
   };
   var INSTAPAY = '01100072294';
-  var PRICES = {'كشف': 450, 'إعادة': 260, 'كشف مع إيكو': 750, 'إيكو فقط': 450};
+  var PRICES = {'كشف': 450, 'إعادة': 260, 'كشف مع إيكو': 750, 'إعادة مع إيكو': 570, 'إيكو فقط': 450};
   function pricesOf(k){ return (CLINICS[k] && CLINICS[k].prices) || PRICES; }
   function priceOf(k, type){ return pricesOf(k)[type]; }
   // رابط مخصص لعيادة واحدة: patients.html?clinic=mahalla  (أو ?clinic=tanta)
   var LOCKED = null;
   try { var q = new URLSearchParams(window.location.search).get('clinic'); if (q && CLINICS[q]) LOCKED = q; } catch(e){}
-  var TYPE_LABELS = {'كشف': 'كشف', 'إعادة': 'إعادة', 'كشف مع إيكو': 'كشف مع إيكو', 'إيكو فقط': 'إيكو على القلب فقط'};
+  var TYPE_LABELS = {'كشف': 'كشف', 'إعادة': 'إعادة', 'كشف مع إيكو': 'كشف مع إيكو', 'إعادة مع إيكو': 'إعادة مع إيكو', 'إيكو فقط': 'إيكو على القلب فقط'};
   var BOOK_CUTOFF_MIN = 18 * 60;  // آخر موعد للحجز في نفس اليوم: السادسة مساءً (بتوقيت القاهرة)
   var DAYS_AHEAD = 21;
   var DAY_NAMES = {0:'الأحد',1:'الاثنين',2:'الثلاثاء',3:'الأربعاء',4:'الخميس',5:'الجمعة',6:'السبت'};
@@ -628,7 +628,7 @@
       w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + heading + '</title><style>' +
         '@page{size:A4 portrait;margin:8mm}html{background:#ddd}body{font-family:Cairo,Tahoma,Arial,sans-serif;width:210mm;min-height:297mm;box-sizing:border-box;margin:0 auto;padding:10mm;background:#fff;color:#000}@media print{html{background:#fff}body{width:auto;min-height:0;padding:0}tr,td,th{page-break-inside:avoid}}h1{font-size:19px;margin:0 0 2px}p{margin:0 0 6px;font-size:13px}' +
         'table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}th,td{border:1px solid #444;padding:3px 6px;text-align:right;overflow:hidden}th{background:#eee}' +
-        'td.n{text-align:center;font-weight:700}td.c{text-align:center}tr{height:10.6mm}@media print{button{display:none}}</style></head><body>' +
+        'td.n{text-align:center;font-weight:700}td.c{text-align:center}tr{height:' + (total > 20 ? '6.6mm' : '10.6mm') + '}' + (total > 20 ? 'th,td{padding:0 5px;font-size:11.5px;line-height:1.05}' : '') + '@media print{button{display:none}}</style></head><body>' +
         (logo ? '<div style="text-align:center"><img src="' + logo + '" style="width:100%;display:block"></div>' : '') +
         '<h1 style="text-align:center;margin:8px 0 2px">' + esc(heading) + '</h1><p style="text-align:center">' + esc(CLINICS[aClinic].label) + ' · الأرقام الفردية: حجز مسبق · الأرقام الزوجية: حضور مباشر</p>' +
         '<table><colgroup><col style="width:9mm"><col style="width:58mm"><col style="width:12mm"><col style="width:30mm"><col style="width:18mm"><col style="width:17mm"><col></colgroup><thead><tr><th>م</th><th>الاسم</th><th>السن</th><th>الموبايل</th><th>تفاصيل</th><th>الدفع</th><th>ملاحظات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
