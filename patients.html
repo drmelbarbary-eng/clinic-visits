@@ -219,6 +219,10 @@
         <div class="pt-title" style="font-size:18px;margin-top:22px">🗑️ سلة المحذوفات</div>
         <p class="pt-small" style="margin:0 0 6px">آخر الحجوزات المحذوفة، ويمكن استرجاعها إلى نفس اليوم ونفس رقم الدور إن كان لا يزال شاغراً.</p>
         <div id="pt-a-trash"></div>
+        <div class="pt-title" style="font-size:18px;margin-top:22px">💾 نسخة احتياطية</div>
+        <p class="pt-small" style="margin:0 0 8px">تحميل كل الحجوزات منذ البداية (القائمة والمحذوفة). يُنصح بتحميلها مرة كل شهر وحفظها في مكان آمن.<br><span id="pt-bk-last"></span></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pt-btn" id="pt-bk-csv" type="button">⬇️ ملف Excel (CSV)</button><button class="pt-btn" id="pt-bk-json" type="button">⬇️ نسخة كاملة (JSON)</button></div>
+        <div class="pt-msg" id="pt-bk-msg"></div>
         <button class="pt-btn" id="pt-logout" type="button" style="margin-top:16px">تسجيل الخروج</button>
       </div>
     </div>
@@ -523,12 +527,59 @@
     renderAdminList();
     renderBlocked();
     renderTrash();
+    showBackupStamp();
   }
 
   // ---- سلة المحذوفات ----
   async function trashSave(c, d, n, r){
     await dbSet('pdeleted/' + c + '_' + d + '_' + n + '_' + Date.now(), {c: c, d: d, n: Number(n), r: r || {}, at: Date.now()});
   }
+  // ---- النسخ الاحتياطي ----
+  function downloadFile(name, text, mime){
+    var blob = new Blob([text], {type: mime}), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function showBackupStamp(){
+    var el = $('pt-bk-last'); if (!el) return;
+    var t = null; try { t = localStorage.getItem('pt-last-backup'); } catch(e){}
+    el.textContent = t ? 'آخر نسخة تم تحميلها من هذا الجهاز: ' + new Date(Number(t)).toLocaleDateString('ar-EG', {timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', year: 'numeric'}) : 'لم يتم تحميل نسخة من هذا الجهاز بعد.';
+  }
+  async function doBackup(kind){
+    var msg = $('pt-bk-msg'); msg.className = 'pt-msg'; msg.textContent = 'جارٍ تجهيز النسخة…';
+    try {
+      var pat = (await dbGet('patients')) || {};
+      var del = {}, blk = {};
+      try { del = (await dbGet('pdeleted')) || {}; } catch(e){}
+      try { blk = (await dbGet('pblockedinfo')) || {}; } catch(e){}
+      var stamp = cairoNow().iso;
+      if (kind === 'json'){
+        downloadFile('clinic-backup-' + stamp + '.json', JSON.stringify({exportedAt: new Date().toISOString(), patients: pat, deleted: del, blocked: blk}, null, 1), 'application/json');
+      } else {
+        var head = ['العيادة', 'التاريخ', 'رقم الدور', 'الاسم', 'السن', 'الموبايل', 'نوع الحجز', 'إنستاباي', 'وقت الحجز', 'الحالة'], rows = [];
+        Object.keys(pat).forEach(function(c){ Object.keys(pat[c] || {}).forEach(function(d){ Object.keys(pat[c][d] || {}).forEach(function(n){
+          var r = pat[c][d][n] || {};
+          rows.push([(CLINICS[c] || {}).label || c, d, n, r.name, r.age, r.phone, TYPE_LABELS[r.type] || r.type, r.prepaid ? 'نعم' : '', r.bookedAt, r.notified ? 'مؤكد' : 'قائم']);
+        }); }); });
+        Object.keys(del).forEach(function(k){ var x = del[k] || {}, r = x.r || {};
+          rows.push([(CLINICS[x.c] || {}).label || x.c, x.d, x.n, r.name, r.age, r.phone, TYPE_LABELS[r.type] || r.type, r.prepaid ? 'نعم' : '', r.bookedAt, 'محذوف']);
+        });
+        rows.sort(function(a, b){ return String(a[1]).localeCompare(String(b[1])) || String(a[0]).localeCompare(String(b[0])) || (a[2] - b[2]); });
+        rows.unshift(head);
+        var csv = rows.map(function(r){ return r.map(function(v){ v = (v === undefined || v === null) ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
+        downloadFile('clinic-bookings-' + stamp + '.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+      }
+      try { localStorage.setItem('pt-last-backup', String(Date.now())); } catch(e){}
+      showBackupStamp();
+      msg.className = 'pt-msg'; msg.textContent = 'تم تحميل النسخة الاحتياطية.';
+    } catch(e){ msg.className = 'pt-msg err'; msg.textContent = 'تعذر تحميل النسخة. تأكد من تسجيل الدخول والاتصال بالإنترنت.'; }
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.id;
+    if (t === 'pt-bk-csv') doBackup('csv'); else if (t === 'pt-bk-json') doBackup('json');
+  });
+
   async function renderTrash(){
     var box = $('pt-a-trash');
     if (!box) return;
